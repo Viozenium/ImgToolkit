@@ -38,7 +38,8 @@ def converter_main(parent, standalone=False):
     # Stato della conversione
     # serve sia per chiedere conferma alla chiusura sia per non far parlare il thread con una finestra ormai distrutta.
 
-    stato = {"in_corso": False, "chiusa": False}
+    stato = {"in_corso": False, "chiusa": False, "thread": None}
+    stop = threading.Event()
 
     def safe_after(fn, *args):
         """after() dal worker: no-op se la finestra è già stata chiusa."""
@@ -50,6 +51,8 @@ def converter_main(parent, standalone=False):
             pass
 
     def safe_exit():
+        if stato["chiusa"]:
+            return
         if stato["in_corso"] and not messagebox.askyesno(
             "Conversione in corso",
             "La conversione non è ancora finita: chiudendo si interrompe.\n"
@@ -58,6 +61,16 @@ def converter_main(parent, standalone=False):
         ):
             return
         stato["chiusa"] = True
+        stop.set()
+        root.withdraw()
+        chiudi_a_fine_file()
+
+    def chiudi_a_fine_file():
+        """Lascia finire il file in lavorazione, che altrimenti resterebbe troncato."""
+        thread = stato["thread"]
+        if thread is not None and thread.is_alive():
+            root.after(100, chiudi_a_fine_file)
+            return
         try:
             root.destroy()
         except Exception:
@@ -133,10 +146,13 @@ def converter_main(parent, standalone=False):
     # File da convertire
 
     files_var = tk.StringVar(value="Nessun file selezionato")
-    format_vars = {ext: tk.BooleanVar(value=True) for _, ext in FORMATS}
+    format_vars = {exts: tk.BooleanVar(value=True) for _, exts in FORMATS}
+
+    def estensioni_attive():
+        return [e for exts, var in format_vars.items() if var.get() for e in exts]
 
     def browse_files():
-        active_exts = [ext for ext, var in format_vars.items() if var.get()]
+        active_exts = estensioni_attive()
         if not active_exts:
             log_message("⚠️  Seleziona almeno un formato da convertire.")
             return
@@ -185,8 +201,8 @@ def converter_main(parent, standalone=False):
     fmt_box = tk.Frame(fmt_outer, bg=CARD)
     fmt_box.pack(side="left", fill="x")
 
-    for label, ext in FORMATS:
-        var = format_vars[ext]
+    for label, exts in FORMATS:
+        var = format_vars[exts]
         cb = tk.Checkbutton(
             fmt_box,
             text=label,
@@ -321,7 +337,7 @@ def converter_main(parent, standalone=False):
         status_var.set("Pronto.")
 
     def start_convert():
-        active_exts = {ext for ext, var in format_vars.items() if var.get()}
+        active_exts = estensioni_attive()
         to_convert = [
             p for p in selected_paths if os.path.splitext(p)[1].lower() in active_exts
         ]
@@ -352,7 +368,7 @@ def converter_main(parent, standalone=False):
         log_message(
             f"Inizio conversione di {len(to_convert)} file → {dest}  (qualità {quality})"
         )
-        threading.Thread(
+        stato["thread"] = threading.Thread(
             target=_convert_to_jpg,
             args=(
                 dest,
@@ -361,9 +377,11 @@ def converter_main(parent, standalone=False):
                 lambda m: safe_after(log_message, m),
                 lambda d, t: safe_after(on_progress, d, t),
                 lambda: safe_after(on_done),
+                stop,
             ),
             daemon=True,
-        ).start()
+        )
+        stato["thread"].start()
 
     convert_btn.config(command=start_convert)
     return root

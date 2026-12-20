@@ -132,7 +132,8 @@ SECTIONS = [
             (
                 "li",
                 "File output - dove salvare l'elenco delle coppie. "
-                "Predefinito: Risultati_somiglianza.txt, creato accanto agli script.",
+                "Predefinito: Risultati_somiglianza.txt, creato accanto agli script. "
+                "Reviewer apre da solo l'ultimo elenco salvato, ovunque sia.",
             ),
             (
                 "li",
@@ -248,9 +249,9 @@ SECTIONS = [
             ("h2", "Prima di aprirlo"),
             (
                 "p",
-                "Serve il file Risultati_somiglianza.txt nella cartella degli "
-                "script: è quello prodotto da Finder. Se manca o è vuoto, "
-                "Reviewer lo segnala e si chiude.",
+                "Serve un elenco prodotto da Finder: Reviewer apre l'ultimo "
+                "salvato. Se non lo trova chiede di sceglierlo; se è vuoto lo "
+                "segnala e si chiude.",
             ),
             ("h2", "La finestra"),
             (
@@ -267,7 +268,7 @@ SECTIONS = [
             (
                 "li",
                 "Le schede numerate permettono di saltare a una coppia "
-                "qualsiasi: verde = gestita, gialla = saltata.",
+                "qualsiasi: verde = gestita o risolta, gialla = saltata.",
             ),
             (
                 "li",
@@ -319,8 +320,8 @@ SECTIONS = [
             (
                 "note",
                 "Dopo l'ultima coppia rimasta, un messaggio conferma che sono "
-                "state tutte processate. Se un'immagine è già stata spostata "
-                "fuori, l'anteprima mostra un avviso al posto della foto.",
+                "state tutte processate. Quando sposti un'immagine, le altre "
+                "coppie che la contengono risultano risolte e vengono saltate.",
             ),
         ],
     },
@@ -333,7 +334,8 @@ SECTIONS = [
                 "p",
                 "Converte in blocco le immagini selezionate in formato JPG, "
                 "conservando i metadati EXIF e il profilo colore ICC quando "
-                "presenti.",
+                "presenti. Le immagini CMYK o in scala di grigi con un "
+                "profilo proprio vengono convertite in sRGB.",
             ),
             ("h2", "Campi e opzioni"),
             (
@@ -348,7 +350,7 @@ SECTIONS = [
             ),
             (
                 "li",
-                "Formati da convertire - PNG, JPEG, JPE, BMP, TIFF, WEBP. I "
+                "Formati da convertire - PNG, JPEG, JPE, BMP, TIFF (anche .tif), WEBP. I "
                 "file selezionati ma di formato non spuntato vengono ignorati, "
                 "e il log lo indica.",
             ),
@@ -365,7 +367,8 @@ SECTIONS = [
             (
                 "note",
                 "Chiudendo la finestra a conversione in corso viene chiesta "
-                "conferma: i file già convertiti restano dove sono.",
+                "conferma: il file in lavorazione viene completato, e quelli già "
+                "convertiti restano dove sono.",
             ),
             ("h2", "Dettagli utili"),
             (
@@ -477,8 +480,8 @@ SECTIONS = [
             ("h2", "Reviewer dice che il file non esiste"),
             (
                 "p",
-                "Va eseguito Finder prima, e Reviewer va avviato dalla stessa "
-                "cartella in cui è stato salvato Risultati_somiglianza.txt.",
+                "Va eseguito Finder prima. Se hai spostato l'elenco dopo "
+                "l'analisi, sceglilo nella finestra che Reviewer apre.",
             ),
             ("h2", "Troppe coppie da rivedere"),
             (
@@ -520,6 +523,7 @@ SECTIONS = [
                 "Risultati_somiglianza.stato.json|decisioni prese nel Reviewer, "
                 "per riprendere la revisione",
             ),
+            ("kv", "ultimo_risultato.txt|dove Finder ha salvato l'ultimo elenco"),
             ("kv", "embeddings_cache.npz|cache degli embedding, nella cartella analizzata"),
             ("kv", "Immagini Duplicate|cartella sul Desktop con le immagini spostate"),
             ("h2", "Modello e licenze"),
@@ -625,6 +629,7 @@ def _render(txt, sections):
 
     # Dopo le insert il cursore resta in fondo al documento.
     # Riportarlo all'inizio evita che un "see insert" faccia saltare la vista.
+
     txt.mark_set("insert", "1.0")
     txt.config(state="disabled")
     return marks
@@ -632,7 +637,6 @@ def _render(txt, sections):
 
 # --------------------------------------------------------------------
 # GUI
-
 
 def manual_main(parent, standalone=False):
     root = tk.Toplevel(parent)

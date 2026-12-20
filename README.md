@@ -78,7 +78,7 @@ python manual.py
 ### Note
 
 - `finder.py` cerca il checkpoint CLIP prima nella cache HuggingFace locale, poi in una cartella `models/` accanto allo script; se non lo trova in nessuno dei due, lo scarica automaticamente.
-- `reviewer.py` legge i risultati da `Risultati_somiglianza.txt` (generato da `finder.py`) e sposta i duplicati in `~/Desktop/Immagini Duplicate`.
+- `reviewer.py` apre l'ultimo elenco salvato da `finder.py` (predefinito `Risultati_somiglianza.txt`), oppure quello passato come argomento, e sposta i duplicati in `~/Desktop/Immagini Duplicate`.
 - Il modello CLIP usato (`laion/CLIP-ViT-B-32-laion2B-s34B-b79K`) è rilasciato con licenza MIT; la relativa model card sconsiglia deployment commerciale non testato e vieta esplicitamente usi di sorveglianza/riconoscimento facciale.
 
 ---
@@ -145,6 +145,19 @@ python manual.py
 ---
 
 ## Changelog
+
+### v1.3.0
+- `reviewer.py` - gli spostamenti sono tutto o niente, con un file bloccato da un altro programma la coppia resta da decidere e nessuna immagine viene spostata a metà
+- `reviewer.py` - ANNULLA riconosce la coppia dai percorsi e non dalla posizione, quindi funziona anche dopo aver rilanciato Finder con un'altra soglia
+- `reviewer.py` - spostata un'immagine, le altre coppie che la contengono risultano risolte e vengono saltate
+- `reviewer.py` - apre l'ultimo elenco salvato da Finder, anche con un nome diverso da quello predefinito
+- `reviewer.py` - anteprime raddrizzate secondo l'EXIF, scorciatoie attive anche con Bloc Maiusc, scheda corrente e contatore sempre visibili
+- `finder_core.py` - la soglia 1.00 trova di nuovo i duplicati esatti, prima persi per gli arrotondamenti
+- `finder_core.py` - le immagini vengono raddrizzate secondo l'EXIF prima del confronto, le cache esistenti vengono ricalcolate una volta
+- `finder_core.py` - la cache viene salvata anche dopo un errore o chiudendo la finestra durante l'analisi
+- `finder.py` - valori vuoti o fuori limite corretti da soli, i risultati precedenti non ricompaiono durante una nuova analisi
+- `converter_core.py` - PNG a 16 bit non più bianchi, immagini CMYK e in scala di grigi convertite in sRGB secondo il loro profilo, colore trasparente dei PNG reso bianco, EXIF dei TIFF conservato
+- `converter.py` - accetta anche i file `.tif`, chiudendo durante una conversione il file in corso viene completato
 
 ### v1.2.0
 - `reviewer.py` - nuovo comando ANNULLA (tasto Z), riporta indietro i file dell'ultima azione e rimette la coppia in attesa, anche più volte di seguito

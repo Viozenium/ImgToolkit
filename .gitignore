@@ -222,8 +222,8 @@ Risultati_somiglianza.txt
 icon.ico
 embeddings_cache.npz
 Risultati_somiglianza.stato.json
+ultimo_risultato.txt
 *.vbs
-*.iss
 
 # Checkpoint CLIP e cache HuggingFace
 models/

@@ -76,6 +76,8 @@ import time  # noqa: E402
 
 from PIL import Image, ImageFile  # noqa: E402
 
+from reviewer_core import raddrizza  # noqa: E402
+
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
 # --------------------------------------------------------------------
@@ -142,6 +144,11 @@ DEFAULT_SIM_THRESHOLD = 0.95
 DEFAULT_OUTPUT_FILE = "Risultati_somiglianza.txt"
 CACHE_FILENAME = "embeddings_cache.npz"
 
+# Da aumentare quando cambia il modo di calcolare gli embedding, le cache precedenti si scartano.
+# 2 = le immagini vengono raddrizzate secondo l'orientamento EXIF.
+
+CACHE_VERSION = 2
+
 VALID_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 # --------------------------------------------------------------------
@@ -151,6 +158,11 @@ VALID_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
 SEARCH_CHUNK = 128
 MAX_PAIRS = 2_000_000
+
+# Due immagini identiche danno 1 solo a meno degli arrotondamenti, e range_search confronta con "maggiore di".
+# Senza questo margine la soglia 1.00 perderebbe quasi tutti i duplicati esatti.
+
+SIM_TOLERANCE = 1e-4
 
 
 # --------------------------------------------------------------------
@@ -267,7 +279,8 @@ class ImageDataset:
     def __getitem__(self, idx):
         path = self.paths[idx]
         try:
-            img = Image.open(path).convert("RGB")
+            with Image.open(path) as src:
+                img = raddrizza(src).convert("RGB")
             return self.transform(img), path
         except Exception:
             return None, path
@@ -316,10 +329,14 @@ def load_embedding_cache(folder, log):
     if not os.path.isfile(p):
         return {}
     try:
-        data = np.load(p)
-        paths = data["paths"]
-        mtimes = data["mtimes"]
-        embs = data["embeddings"]
+        with np.load(p) as data:
+            versione = int(data["version"]) if "version" in data else 1
+            if versione != CACHE_VERSION:
+                log("Cache di una versione precedente: verrà ricalcolata")
+                return {}
+            paths = data["paths"]
+            mtimes = data["mtimes"]
+            embs = data["embeddings"]
         cache = {str(paths[i]): (float(mtimes[i]), embs[i]) for i in range(len(paths))}
         log(f"Cache trovata: {len(cache)} embeddings")
         return cache
@@ -329,18 +346,26 @@ def load_embedding_cache(folder, log):
 
 
 def save_embedding_cache(folder, cache, log):
+    """Scrive su file temporaneo e poi rinomina: un'interruzione non rovina la cache."""
     if not cache:
         return
+    tmp = _cache_path(folder) + ".tmp"
     try:
         paths = np.array(list(cache.keys()))
         mtimes = np.array([v[0] for v in cache.values()], dtype=np.float64)
         embs = np.stack([v[1] for v in cache.values()]).astype(np.float32)
-        np.savez_compressed(
-            _cache_path(folder), paths=paths, mtimes=mtimes, embeddings=embs
-        )
+        with open(tmp, "wb") as f:
+            np.savez_compressed(
+                f, paths=paths, mtimes=mtimes, embeddings=embs, version=CACHE_VERSION
+            )
+        os.replace(tmp, _cache_path(folder))
         log(f"Cache salvata ({len(cache)} embeddings)")
     except Exception as e:
         log(f"⚠️    Impossibile salvare la cache: {e}")
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
 
 
 def _fmt_eta(seconds):
@@ -359,7 +384,7 @@ def compute_embeddings(
 ):
     """Ritorna (embeddings, paths) oppure (None, []) se interrotto/vuoto.
     Con use_cache, riusa gli embeddings di immagini invariate e salva
-    la cache aggiornata (anche in caso di stop)."""
+    la cache aggiornata (anche in caso di stop o di errore)."""
 
     init_backend(log)
     with torch.inference_mode():
@@ -396,6 +421,7 @@ def _compute_embeddings(
 
     new_embs = {}
     stopped = False
+    errore = None
 
     if to_compute:
         dataset = ImageDataset([p for p, _ in to_compute], preprocess)
@@ -412,25 +438,28 @@ def _compute_embeddings(
         use_amp = device == "cuda"
         t0 = time.time()
 
-        for i, (imgs, pths, bad) in enumerate(loader):
-            if stop_event.is_set():
-                stopped = True
-                break
-            skipped.extend(bad)
-            if imgs is not None:
-                imgs = imgs.to(device, non_blocking=True)
-                with torch.autocast(device_type="cuda", enabled=use_amp):
-                    features = model.encode_image(imgs)
-                features = features.float()
-                features = features / features.norm(dim=-1, keepdim=True)
-                feats = features.cpu().numpy()
-                for k, p in enumerate(pths):
-                    new_embs[rel(p)] = (mtime_by_path[p], feats[k])
+        try:
+            for i, (imgs, pths, bad) in enumerate(loader):
+                if stop_event.is_set():
+                    stopped = True
+                    break
+                skipped.extend(bad)
+                if imgs is not None:
+                    imgs = imgs.to(device, non_blocking=True)
+                    with torch.autocast(device_type="cuda", enabled=use_amp):
+                        features = model.encode_image(imgs)
+                    features = features.float()
+                    features = features / features.norm(dim=-1, keepdim=True)
+                    feats = features.cpu().numpy()
+                    for k, p in enumerate(pths):
+                        new_embs[rel(p)] = (mtime_by_path[p], feats[k])
 
-            done = i + 1
-            elapsed = time.time() - t0
-            eta = (elapsed / done) * (total - done) if done else 0
-            progress_cb(int(done / total * 100), _fmt_eta(eta) if done < total else "")
+                done = i + 1
+                elapsed = time.time() - t0
+                eta = (elapsed / done) * (total - done) if done else 0
+                progress_cb(int(done / total * 100), _fmt_eta(eta) if done < total else "")
+        except Exception as e:  # per esempio memoria GPU esaurita
+            errore = e
 
         for p in skipped:
             log(f"⚠️    Immagine saltata (corrotta/illeggibile): {os.path.basename(p)}")
@@ -440,7 +469,7 @@ def _compute_embeddings(
         progress_cb(100, "")
 
     # --------------------------------------------------------------------
-    # La cache viene salvata anche se l'utente ha interrotto, il lavoro già fatto non va perso.
+    # La cache viene salvata anche dopo uno stop o un errore, il lavoro già fatto non va perso.
 
     if use_cache:
 
@@ -454,6 +483,8 @@ def _compute_embeddings(
         }
         save_embedding_cache(folder, merged, log)
 
+    if errore is not None:
+        raise errore
     if stopped:
         return None, []
 
@@ -510,7 +541,9 @@ def find_and_save(
         if stop_event is not None and stop_event.is_set():
             return []
         end = min(start + SEARCH_CHUNK, n)
-        lims, scores, indices = index.range_search(x[start:end], float(threshold))
+        lims, scores, indices = index.range_search(
+            x[start:end], float(threshold) - SIM_TOLERANCE
+        )
         for row in range(end - start):
             i = start + row
             for k in range(lims[row], lims[row + 1]):

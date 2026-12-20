@@ -1,5 +1,6 @@
 import os
 import threading
+import time
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
@@ -18,6 +19,7 @@ from finder_core import (
     load_model,
     set_cpu_threads,
 )
+from reviewer_core import remember_results
 from theme import (
     ACCENT,
     BG,
@@ -40,7 +42,6 @@ from theme import (
 # --------------------------------------------------------------------
 # GUI
 
-
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
@@ -51,6 +52,8 @@ class App(tk.Tk):
         self._running = False
         self._closing = False
         self._ready = False
+        self._worker = None
+        self._calcolo = False
         self._stop_event = threading.Event()
         self._device_var = tk.StringVar(
             value="CLIP · ViT-B-32 · FAISS · caricamento librerie..."
@@ -67,6 +70,7 @@ class App(tk.Tk):
         
         # --------------------------------------------------------------------
         # Titolo
+
         title_frame = tk.Frame(self, bg=BG, padx=24, pady=16)
         title_frame.pack(fill="x")
         tk.Label(
@@ -88,6 +92,7 @@ class App(tk.Tk):
 
         # --------------------------------------------------------------------
         # Scheda principale
+        
         card = tk.Frame(self, bg=CARD, padx=24, pady=20)
         card.pack(fill="x", padx=24, pady=16)
 
@@ -206,6 +211,13 @@ class App(tk.Tk):
             s.pack()
             setattr(self, f"_{col_key}_var", v)
 
+        self._threads_scelti = False
+
+        def _segna_scelta(*_):
+            self._threads_scelti = True
+
+        self._threads_var.trace_add("write", _segna_scelta)
+
         checks = tk.Frame(params_frame, bg=CARD)
         checks.pack(side="left", padx=(0, 0))
         self._cache_var = tk.BooleanVar(value=True)
@@ -265,6 +277,7 @@ class App(tk.Tk):
 
         # --------------------------------------------------------------------
         # Barra di avanzamento
+
         prog_frame = tk.Frame(self, bg=BG, padx=24)
         prog_frame.pack(fill="x")
         self._progress = ttk.Progressbar(prog_frame, length=600, mode="determinate")
@@ -277,6 +290,7 @@ class App(tk.Tk):
 
         # --------------------------------------------------------------------
         # Riquadro log
+
         log_frame = tk.Frame(self, bg=BG, padx=24)
         log_frame.pack(fill="x")
         self._log_box = tk.Text(
@@ -298,6 +312,7 @@ class App(tk.Tk):
 
         # --------------------------------------------------------------------
         # Tabella risultati
+
         results_frame = tk.Frame(self, bg=BG, padx=24, pady=8)
         results_frame.pack(fill="both", expand=True)
 
@@ -421,9 +436,22 @@ class App(tk.Tk):
     # HELPER THREAD-SAFE
 
     def _on_close(self):
+        """Chiude; se un'analisi è in corso aspetta, nascosta, che salvi la cache."""
+        if self._closing:
+            return
         self._closing = True
         self._stop_event.set()
-        self.destroy()
+        if self._calcolo:
+            self.withdraw()
+            self._attendi_worker(time.monotonic() + 60)
+        else:
+            self.destroy()
+
+    def _attendi_worker(self, scadenza):
+        if self._calcolo and self._worker.is_alive() and time.monotonic() < scadenza:
+            self.after(100, self._attendi_worker, scadenza)
+        else:
+            self.destroy()
 
     def _safe_after(self, fn, *args):
         """after() dal worker: no-op se la finestra è chiusa o non ancora in loop.
@@ -493,7 +521,8 @@ class App(tk.Tk):
         self._device_var.set(
             f"CLIP · ViT-B-32 · FAISS · device: {dispositivo.upper()}"
         )
-        self._threads_var.set(default_cpu_threads())
+        if not self._threads_scelti:
+            self._threads_var.set(default_cpu_threads())
         self._run_btn.configure(state="normal")
         self._ready = True
         self._set_status("Pronto.")
@@ -514,6 +543,16 @@ class App(tk.Tk):
         else:
             self._start()
 
+    def _leggi_intero(self, var, predefinito, minimo, massimo):
+        """Valore di uno spinbox entro i limiti; se non è un numero, il predefinito."""
+        try:
+            valore = int(var.get())
+        except (tk.TclError, ValueError):
+            valore = predefinito
+        valore = max(minimo, min(massimo, valore))
+        var.set(valore)
+        return valore
+
     def _start(self):
         if not self._ready:
             self._set_status("Librerie ancora in caricamento...")
@@ -525,8 +564,10 @@ class App(tk.Tk):
             return
 
         output_file = self.output_var.get().strip() or DEFAULT_OUTPUT_FILE
-        batch_size = self._batch_var.get()
-        cpu_threads = self._threads_var.get()
+        batch_size = self._leggi_intero(self._batch_var, DEFAULT_BATCH_SIZE, 1, 512)
+        cpu_threads = self._leggi_intero(
+            self._threads_var, default_cpu_threads(), 1, MAX_CPU_THREADS
+        )
         threshold = self._thresh_var.get()
         use_cache = self._cache_var.get()
         recursive = self._recursive_var.get()
@@ -534,8 +575,8 @@ class App(tk.Tk):
         self._log_box.configure(state="normal")
         self._log_box.delete("1.0", "end")
         self._log_box.configure(state="disabled")
-        for row in self._tree.get_children():
-            self._tree.delete(row)
+        self._populate_results([])
+        self._page_lbl.config(text="")
         self._progress["value"] = 0
         self._stop_event.clear()
         self._running = True
@@ -543,15 +584,16 @@ class App(tk.Tk):
         self._set_status("In esecuzione…")
 
         def finish(status_msg):
-            self._running = False
-            self._safe_after(
-                lambda: self._run_btn.configure(
+            def _do():
+                self._running = False
+                self._run_btn.configure(
                     state="normal",
                     text="▶  AVVIA ANALISI",
                     bg=HIGHLIGHT,
                 )
-            )
-            self._safe_after(self._set_status, status_msg)
+                self._set_status(status_msg)
+
+            self._safe_after(_do)
 
         def task():
             try:
@@ -573,6 +615,7 @@ class App(tk.Tk):
                     + (" (incluse sottocartelle)" if recursive else "")
                 )
 
+                self._calcolo = True
                 self._log("Calcolo embeddings…")
                 embeddings, paths = compute_embeddings(
                     paths,
@@ -610,14 +653,18 @@ class App(tk.Tk):
                     finish("Interrotto.")
                     return
 
+                remember_results(output_file)
                 self._safe_after(self._populate_results, results)
                 finish(f"Completato — {len(results)} coppie trovate")
 
             except Exception as e:
                 self._log(f"❌    Errore: {e}")
                 finish("Errore durante l'esecuzione")
+            finally:
+                self._calcolo = False
 
-        threading.Thread(target=task, daemon=True).start()
+        self._worker = threading.Thread(target=task, daemon=True)
+        self._worker.start()
 
     def _populate_results(self, results):
         self._all_results = results

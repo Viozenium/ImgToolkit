@@ -13,7 +13,7 @@ from theme import (
     MUTED,
 )
 
-VERSION = "1.2.0"
+VERSION = "1.3.0"
 AUTHOR = "Mizu"
 GITHUB_USER = "Viozenium"
 GITHUB_URL = f"https://github.com/{GITHUB_USER}"

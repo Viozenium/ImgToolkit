@@ -1,19 +1,20 @@
 """Conversione delle immagini in JPG: nessuna dipendenza da tkinter."""
 
+import io
 import os
 
-from PIL import Image, ImageOps
+from PIL import Image, ImageCms, ImageOps
 
 # --------------------------------------------------------------------
 # FORMATI SORGENTE ACCETTATI
 
 FORMATS = [
-    ("PNG", ".png"),
-    ("JPEG", ".jpeg"),
-    ("JPE", ".jpe"),
-    ("BMP", ".bmp"),
-    ("TIFF", ".tiff"),
-    ("WEBP", ".webp"),
+    ("PNG", (".png",)),
+    ("JPEG", (".jpeg",)),
+    ("JPE", (".jpe",)),
+    ("BMP", (".bmp",)),
+    ("TIFF", (".tiff", ".tif")),
+    ("WEBP", (".webp",)),
 ]
 
 # --------------------------------------------------------------------
@@ -30,6 +31,76 @@ def _unique_dest(destinazione, file_name):
     return dest
 
 
+# Tag descrittivi da portare nel JPG.
+# Gli altri tag di un TIFF descrivono come sono disposti i suoi pixel e nel JPG sarebbero sbagliati.
+_TIFF_TAGS = (270, 271, 272, 305, 306, 315, 33432, 40091, 40092, 40093, 40094, 40095)
+_EXIF_IFDS = (0x8769, 0x8825)       # dati di scatto, GPS
+_MAX_EXIF = 65000                   # un segmento JPEG non supera i 64 KB
+
+
+def _tiff_exif(src):
+    """EXIF di un TIFF, che Pillow non espone in info. None se assente o rovinato."""
+    try:
+        origine = src.getexif()
+        exif = Image.Exif()
+        for tag in _TIFF_TAGS:
+            if tag in origine:
+                exif[tag] = origine[tag]
+        for tag in _EXIF_IFDS:
+            ifd = origine.get_ifd(tag)
+            if ifd:
+                exif[tag] = dict(ifd)
+        dati = exif.tobytes() if len(exif) else None
+    except Exception:
+        return None
+    return dati if dati and len(dati) <= _MAX_EXIF else None
+
+
+def _apply_transparent_color(image):
+    """Trasforma in canale alfa il colore trasparente dei PNG che non ne hanno uno."""
+    trasparente = image.info.get("transparency")
+    if image.mode in ("1", "L", "RGB") and isinstance(trasparente, (int, tuple)):
+        return image.convert("LA" if image.mode == "L" else "RGBA")
+    return image
+
+
+def _normalize_colors(image, icc):
+    """Porta l'immagine a 8 bit e a un profilo valido per un JPG in RGB.
+
+    Ritorna (immagine, profilo da incorporare o None). Un profilo CMYK o in
+    scala di grigi non vale più dopo la conversione in RGB: lo si applica ai
+    pixel, passando a sRGB, invece di ricopiarlo nel file.
+    """
+
+    if image.mode.startswith("I;16") or (
+        image.mode == "I" and image.getextrema()[1] > 255
+    ):
+        image = image.convert("I").point(lambda v: v * (1 / 257)).convert("L")
+
+    if not icc:
+        return image, None
+    spazio = icc[16:20]
+    if spazio == b"RGB " and image.mode != "CMYK":
+        return image, icc
+
+    alpha = image.getchannel("A") if image.mode == "LA" else None
+    base = image.getchannel("L") if alpha else image
+    if (spazio, base.mode) in ((b"CMYK", "CMYK"), (b"GRAY", "L")):
+        try:
+            convertita = ImageCms.profileToProfile(
+                base,
+                ImageCms.ImageCmsProfile(io.BytesIO(icc)),
+                ImageCms.createProfile("sRGB"),
+                outputMode="RGB",
+            )
+        except (ImageCms.PyCMSError, OSError):
+            return image, None
+        if alpha:
+            convertita.putalpha(alpha)
+        return convertita, None
+    return image, None
+
+
 def _flatten_transparency(image):
     """Compone le aree trasparenti su sfondo bianco (invece che nero)."""
     if image.mode == "P":
@@ -43,16 +114,24 @@ def _flatten_transparency(image):
     return image
 
 
-def _convert_to_jpg(destinazione, paths, quality, log=None, progress=None, fine=None):
+def _convert_to_jpg(
+    destinazione, paths, quality, log=None, progress=None, fine=None, stop=None
+):
+    """Converte i file. stop (threading.Event) interrompe fra un file e l'altro."""
     ok, failed = 0, 0
     total = len(paths)
     for i, file_path in enumerate(paths, start=1):
+        if stop is not None and stop.is_set():
+            break
         try:
             with Image.open(file_path) as src:
+                tiff_exif = _tiff_exif(src) if src.format == "TIFF" else None
                 image = ImageOps.exif_transpose(src)
-                exif = image.info.get("exif")
+                exif = image.info.get("exif") or tiff_exif
                 icc = src.info.get("icc_profile")
 
+            image = _apply_transparent_color(image)
+            image, icc = _normalize_colors(image, icc)
             image = _flatten_transparency(image)
 
             file_name = os.path.splitext(os.path.basename(file_path))[0]

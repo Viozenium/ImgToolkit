@@ -1,8 +1,9 @@
 import os
+import sys
 import threading
 import tkinter as tk
-from tkinter import messagebox
-
+from tkinter import filedialog, messagebox
+from tkinter import font as tkfont
 from PIL import ImageTk
 
 from reviewer_core import (
@@ -10,6 +11,7 @@ from reviewer_core import (
     INPUT_FILE,
     apply_state,
     clear_state,
+    find_results,
     load_image_fast,
     load_results,
     load_state,
@@ -44,7 +46,6 @@ from theme import (
 # --------------------------------------------------------------------
 # REVIEWER
 
-
 class Reviewer:
     def __init__(self, root, pairs, input_file=INPUT_FILE, undo=None):
         self.root = root
@@ -53,13 +54,17 @@ class Reviewer:
         self.current = 0
         self._tab_buttons = []
         self._pil_cache = {}
+        self._cache_lock = threading.Lock()
+        self._mancanti = {
+            x for x in {p[k] for p in pairs for k in ("a", "b")} if not os.path.exists(x)
+        }
         self._count_done = sum(1 for p in pairs if p["state"] == "done")
         self._count_skipped = sum(1 for p in pairs if p["state"] == "skipped")
         self._load_token = 0
         self._closing = False
         self._undo_stack = undo or []
 
-        self.root.title("Duplicate Image Manager")
+        self.root.title(f"Duplicate Image Manager · {os.path.basename(input_file)}")
         self.root.configure(bg=BG)
         self.root.geometry("1280x780")
         self.root.minsize(900, 600)
@@ -68,21 +73,40 @@ class Reviewer:
 
         self._build_ui()
         self._render_tabs()
-        self._show(next((i for i, p in enumerate(pairs) if p["state"] == "pending"), 0))
+        self._show(next((i for i, p in enumerate(pairs) if self._aperta(p)), 0))
 
         # --------------------------------------------------------------------
         # Scorciatoie da tastiera
 
-        self.root.bind("a", lambda e: self._move_a())
-        self.root.bind("b", lambda e: self._move_b())
-        self.root.bind("s", lambda e: self._move_both())
-        self.root.bind("n", lambda e: self._skip())
+        for tasto, azione in [
+            ("a", self._move_a),
+            ("b", self._move_b),
+            ("s", self._move_both),
+            ("n", self._skip),
+            ("z", self._undo),
+            ("q", self._close),
+        ]:
+            for t in (tasto, tasto.upper()):
+                self.root.bind(t, lambda e, f=azione: f())
         self.root.bind("<Left>", lambda e: self._go(self.current - 1))
         self.root.bind("<Right>", lambda e: self._go(self.current + 1))
-        self.root.bind("z", lambda e: self._undo())
-        self.root.bind("q", lambda e: self._close())
         self.root.protocol("WM_DELETE_WINDOW", self._close)
         self.root.bind("<Configure>", self._on_resize)
+
+    # --------------------------------------------------------------------
+    # COPPIE ANCORA DA DECIDERE
+
+    def _aperta(self, pair):
+        """Da decidere: in attesa e con entrambi i file al loro posto."""
+        return self._stato_visibile(pair) == "pending"
+
+    def _stato_visibile(self, pair):
+        """Stato da mostrare: "solved" se un altro spostamento l'ha già risolta."""
+        if pair["state"] == "pending" and (
+            pair["a"] in self._mancanti or pair["b"] in self._mancanti
+        ):
+            return "solved"
+        return pair["state"]
 
     # --------------------------------------------------------------------
     # COSTRUZIONE UI
@@ -96,7 +120,6 @@ class Reviewer:
         self.tabbar_outer.pack(fill="x", side="top")
         self.tabbar_outer.pack_propagate(False)
         self.tabbar = tk.Frame(self.tabbar_outer, bg=TABBAR)
-        self.tabbar.pack(side="left", fill="both", expand=True)
         self.counter_lbl = tk.Label(
             self.tabbar_outer,
             text="",
@@ -106,6 +129,7 @@ class Reviewer:
             padx=12,
         )
         self.counter_lbl.pack(side="right", fill="y")
+        self.tabbar.pack(side="left", fill="both", expand=True)
         tk.Frame(self.root, bg=HIGHLIGHT, height=2).pack(fill="x")
         tk.Frame(self.root, bg=ACCENT, height=1).pack(fill="x", side="bottom")
         action_bar = tk.Frame(self.root, bg=BG, height=72)
@@ -229,9 +253,20 @@ class Reviewer:
     # SCHEDE
 
     def _render_tabs(self):
-        MAX_VISIBLE = 30
-        start = max(0, self.current - MAX_VISIBLE // 2)
-        visible = self.pairs[start : start + MAX_VISIBLE]
+        self.counter_lbl.config(
+            text=f"{self.current + 1}/{len(self.pairs)}  "
+            f"✓{self._count_done}  ↷{self._count_skipped}"
+        )
+
+        larghezza = self.tabbar_outer.winfo_width()
+        if larghezza <= 1:
+            larghezza = 1280
+        font = tkfont.Font(root=self.root, font=FONT_SM)
+        scheda = font.measure(f" {len(self.pairs)}  0.00 ") + 20
+        spazio = larghezza - self.counter_lbl.winfo_reqwidth()
+        quante = max(1, min(30, spazio // scheda))
+        start = max(0, min(self.current - quante // 2, len(self.pairs) - quante))
+        visible = self.pairs[start : start + quante]
         existing = self.tabbar.winfo_children()
         need_rebuild = len(existing) != len(visible)
 
@@ -240,11 +275,11 @@ class Reviewer:
                 w.destroy()
             self._tab_buttons = []
 
-        color_map_state = {"done": DONE_TAB, "skipped": SKIP_TAB}
+        color_map_state = {"done": DONE_TAB, "solved": DONE_TAB, "skipped": SKIP_TAB}
 
         for rel_i, pair in enumerate(visible):
             abs_i = start + rel_i
-            state = pair["state"]
+            state = self._stato_visibile(pair)
             is_active = abs_i == self.current
             tab_bg = TAB_ACT if is_active else TAB_IDLE
             bg = color_map_state.get(state, tab_bg)
@@ -283,11 +318,6 @@ class Reviewer:
                 accent_color = HIGHLIGHT if is_active else bg
                 inner._accent.configure(bg=accent_color)
 
-        self.counter_lbl.config(
-            text=f"{self.current + 1}/{len(self.pairs)}  "
-            f"✓{self._count_done}  ↷{self._count_skipped}"
-        )
-
     # --------------------------------------------------------------------
     # VISUALIZZAZIONE
 
@@ -309,8 +339,9 @@ class Reviewer:
             "pending": "- in attesa",
             "done": "✓ spostata",
             "skipped": "↷ saltata",
+            "solved": "✓ risolta: un file non è più al suo posto",
         }
-        self.state_lbl.config(text=state_map.get(pair["state"], ""))
+        self.state_lbl.config(text=state_map.get(self._stato_visibile(pair), ""))
         self.lbl_a_title.config(text=f"  A  ·  {os.path.basename(pair['a'])}")
         self.lbl_b_title.config(text=f"  B  ·  {os.path.basename(pair['b'])}")
 
@@ -328,13 +359,15 @@ class Reviewer:
 
     def _resize_done(self):
         self._resize_job = None
+        self._render_tabs()
         w = max(self.img_lbl_a.winfo_width(), 500)
         h = max(self.img_lbl_a.winfo_height(), 440)
         target = (w, h)
         if target == self._last_target:
             return
         self._last_target = target
-        self._pil_cache.clear()
+        with self._cache_lock:
+            self._pil_cache.clear()
         if self.pairs:
             pair = self.pairs[self.current]
             self._load_pair_async(pair["a"], pair["b"])
@@ -361,21 +394,24 @@ class Reviewer:
         """Solo lavoro PIL qui: niente oggetti Tk fuori dal main thread."""
         results = {}
         for path, key in [(path_a, "a"), (path_b, "b")]:
-            if path in self._pil_cache:
-                self._pil_cache[path] = self._pil_cache.pop(path)
-                results[key] = self._pil_cache[path]
-            else:
-                img = load_image_fast(path, target)
-                results[key] = img
+            chiave = (path, target)
+            with self._cache_lock:
+                img = self._pil_cache.pop(chiave, None)
                 if img is not None:
-                    self._pil_cache[path] = img
-                    if len(self._pil_cache) > 20:
-                        self._pil_cache.pop(next(iter(self._pil_cache)))
+                    self._pil_cache[chiave] = img
+            if img is None:
+                img = load_image_fast(path, target)
+                if img is not None:
+                    with self._cache_lock:
+                        self._pil_cache[chiave] = img
+                        if len(self._pil_cache) > 20:
+                            self._pil_cache.pop(next(iter(self._pil_cache)))
+            results[key] = img
         if token == self._load_token and not self._closing:
             try:
                 self.root.after(0, self._apply_images, results["a"], results["b"], token)
             except (RuntimeError, tk.TclError):
-                pass  # finestra chiusa mentre l'anteprima era in preparazione
+                pass
 
     def _apply_images(self, pil_a, pil_b, token):
         """Gira nel main thread: qui è sicuro creare i PhotoImage."""
@@ -395,6 +431,11 @@ class Reviewer:
     # --------------------------------------------------------------------
     # AZIONI
 
+    def _dimentica_anteprima(self, path):
+        with self._cache_lock:
+            for chiave in [k for k in self._pil_cache if k[0] == path]:
+                del self._pil_cache[chiave]
+
     def _move(self, path):
         """Sposta il file e toglie l'anteprima dalla cache.
 
@@ -402,47 +443,90 @@ class Reviewer:
         a _annota() per poterlo annullare.
         """
         dest = move_to_check_folder(path)
-        if dest:
-            self._pil_cache.pop(path, None)
-            return (path, dest)
-        return None
+        self._mancanti.add(path)
+        self._dimentica_anteprima(path)
+        return (path, dest) if dest else None
 
     def _salva_stato(self):
-        save_state(self.pairs, self._input_file, self._undo_stack)
+        save_state(self.pairs, self._input_file, self._undo_stack, self._mancanti)
 
     def _annota(self, spostamenti):
-        """Registra l'azione appena fatta in cima alla pila degli annullamenti."""
+        """Registra l'azione appena fatta in cima alla pila degli annullamenti.
+
+        La coppia è identificata dai percorsi e non dalla posizione, che cambia
+        quando si rilancia il Finder fra una sessione e l'altra.
+        """
+        pair = self.pairs[self.current]
         self._undo_stack.append(
             {
-                "index": self.current,
-                "stato_precedente": self.pairs[self.current]["state"],
-                "spostamenti": [s for s in spostamenti if s],
+                "a": pair["a"],
+                "b": pair["b"],
+                "stato_precedente": pair["state"],
+                "spostamenti": spostamenti,
             }
         )
 
-    def _move_a(self):
-        spostati = [self._move(self.pairs[self.current]["a"])]
+    def _sposta_e_avanza(self, *lati):
+        """Sposta i lati indicati ("a", "b"): o tutti, o nessuno."""
+        pair = self.pairs[self.current]
+        spostati = []
+        for lato in lati:
+            try:
+                spostato = self._move(pair[lato])
+            except OSError as e:
+                self._spostamento_fallito(pair[lato], spostati, e)
+                return
+            if spostato:
+                spostati.append(spostato)
+        if not spostati:
+            if pair["state"] == "pending":
+                self._salva_stato()
+                self._advance()
+            else:
+                self._show(self.current)
+            return
         self._annota(spostati)
         self._set_state(self.current, "done")
         self._salva_stato()
         self._advance()
+
+    def _spostamento_fallito(self, path, spostati, errore):
+        """Rimette a posto quanto già spostato e lascia la coppia com'era."""
+        rimasti = []
+        for origine, dest in spostati:
+            try:
+                riuscito = restore_from_check_folder(dest, origine)
+            except OSError:
+                riuscito = False
+            if riuscito:
+                self._mancanti.discard(origine)
+            else:
+                rimasti.append((origine, dest))
+        if rimasti:
+            self._annota(rimasti)
+            self._salva_stato()
+        self._show(self.current)
+        messagebox.showerror(
+            "Spostamento non riuscito",
+            f"Non sono riuscito a spostare:\n{path}\n\n{errore.strerror or errore}\n\n"
+            "Il file potrebbe essere aperto in un altro programma. "
+            "La coppia resta da decidere: chiudilo e riprova."
+            + (
+                "\n\nGià spostati, premi ANNULLA per riportarli indietro:\n"
+                + "\n".join(os.path.basename(o) for o, _ in rimasti)
+                if rimasti
+                else ""
+            ),
+        )
+
+    def _move_a(self):
+        self._sposta_e_avanza("a")
 
     def _move_b(self):
-        spostati = [self._move(self.pairs[self.current]["b"])]
-        self._annota(spostati)
-        self._set_state(self.current, "done")
-        self._salva_stato()
-        self._advance()
+        self._sposta_e_avanza("b")
 
     def _move_both(self):
-        spostati = [
-            self._move(self.pairs[self.current]["a"]),
-            self._move(self.pairs[self.current]["b"]),
-        ]
-        self._annota(spostati)
-        self._set_state(self.current, "done")
-        self._salva_stato()
-        self._advance()
+        self._sposta_e_avanza("a", "b")
 
     def _skip(self):
         self._annota([])
@@ -450,23 +534,55 @@ class Reviewer:
         self._salva_stato()
         self._advance()
 
+    def _trova_coppia(self, azione):
+        """Posizione attuale della coppia di un'azione, None se non è in elenco."""
+        a, b = azione.get("a"), azione.get("b")
+        if a and b:
+            return next(
+                (i for i, p in enumerate(self.pairs) if p["a"] == a and p["b"] == b),
+                None,
+            )
+        i = azione.get("index", -1)
+        if 0 <= i < len(self.pairs):
+            pair = self.pairs[i]
+            if all(o in (pair["a"], pair["b"]) for o, _ in azione["spostamenti"]):
+                return i
+        return None
+
     def _undo(self):
         """Annulla l'ultima azione: riporta indietro i file e ripristina lo stato."""
         if not self._undo_stack:
             return
         azione = self._undo_stack.pop()
+        index = self._trova_coppia(azione)
 
-        falliti = []
+        falliti, bloccati = [], []
         for origine, dest in azione["spostamenti"]:
-            if restore_from_check_folder(dest, origine):
-                self._pil_cache.pop(origine, None)
+            try:
+                riuscito = restore_from_check_folder(dest, origine)
+            except OSError:
+                bloccati.append((origine, dest))
+                continue
+            if riuscito:
+                self._mancanti.discard(origine)
+                self._dimentica_anteprima(origine)
             else:
                 falliti.append(os.path.basename(origine))
 
-        self._set_state(azione["index"], azione["stato_precedente"])
+        if bloccati:
+            self._undo_stack.append({**azione, "spostamenti": bloccati})
+        elif index is not None:
+            self._set_state(index, azione["stato_precedente"])
         self._salva_stato()
-        self._show(azione["index"])
+        self._show(self.current if index is None else index)
 
+        if bloccati:
+            messagebox.showwarning(
+                "Annullamento non riuscito",
+                "Questi file sono bloccati, forse aperti in un altro programma:\n"
+                + "\n".join(os.path.basename(o) for o, _ in bloccati)
+                + "\n\nChiudili e premi di nuovo ANNULLA.",
+            )
         if falliti:
             messagebox.showwarning(
                 "Annullamento parziale",
@@ -475,6 +591,13 @@ class Reviewer:
                 + "\n\nIl file non è più nella cartella dei duplicati, "
                 "oppure al posto di partenza ne è comparso un altro con lo "
                 "stesso nome.",
+            )
+        elif index is None and not bloccati:
+            messagebox.showinfo(
+                "Coppia non più in elenco",
+                "L'azione annullata riguardava una coppia che non è più nei "
+                "risultati del Finder. Gli eventuali file spostati sono tornati "
+                "al loro posto.",
             )
 
     def _set_state(self, index, new_state):
@@ -492,7 +615,7 @@ class Reviewer:
             self._count_skipped += 1
 
     def _advance(self):
-        pending = [i for i, p in enumerate(self.pairs) if p["state"] == "pending"]
+        pending = [i for i, p in enumerate(self.pairs) if self._aperta(p)]
         if pending:
             next_i = next((i for i in pending if i > self.current), pending[0])
             self._show(next_i)
@@ -507,6 +630,9 @@ class Reviewer:
             f"Coppie gestite: {self._count_done}\n"
             f"Coppie saltate: {self._count_skipped}"
         )
+        risolte = sum(1 for p in self.pairs if self._stato_visibile(p) == "solved")
+        if risolte:
+            riepilogo += f"\nRisolte da altri spostamenti: {risolte}"
         if not os.path.isdir(CHECK_FOLDER):
             messagebox.showinfo("Completato", riepilogo)
             return
@@ -520,6 +646,9 @@ class Reviewer:
     def _close(self):
         """Chiude segnalando ai thread di caricamento di non toccare più la UI."""
         self._closing = True
+        if self._resize_job is not None:
+            self.root.after_cancel(self._resize_job)
+            self._resize_job = None
         self.root.destroy()
 
     def _go(self, index):
@@ -533,31 +662,45 @@ class Reviewer:
 # --------------------------------------------------------------------
 # ESECUZIONE
 
+def _scegli_risultati():
+    """File da aprire: argomento, ultimo del Finder, o scelto dall'utente."""
+    percorso = sys.argv[1] if len(sys.argv) > 1 else find_results()
+    if percorso and os.path.isfile(percorso):
+        return percorso
+    messagebox.showinfo(
+        "File non trovato",
+        f"Non trovo {percorso or INPUT_FILE}.\n\n"
+        "Scegli il file dei risultati prodotto da Finder.",
+    )
+    return filedialog.askopenfilename(
+        title="Apri i risultati di Finder",
+        filetypes=[("Text file", "*.txt"), ("All files", "*.*")],
+    )
+
+# Tiene viva la finestra fino alla fine del processo.
+# Se l'ultimo riferimento restasse a un thread di caricamento, Tcl verrebbe chiuso dal thread sbagliato e il programma terminerebbe con un errore.
+_aperto = None
+
 
 def run():
-    if not os.path.exists(INPUT_FILE):
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror("Errore", f"File non trovato: {INPUT_FILE}")
-        return
-
-    pairs = load_results()
-    if not pairs:
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showinfo("Vuoto", "Nessun risultato nel file.")
-        return
-
+    global _aperto
     root = tk.Tk()
+    root.withdraw()
 
-    # --------------------------------------------------------------------
-    # Revisione precedente
-    # si riprende solo se l'utente lo conferma, così ricominciare da capo resta sempre possibile.
+    input_file = _scegli_risultati()
+    if not input_file:
+        root.destroy()
+        return
 
-    stato = load_state()
+    pairs = load_results(input_file)
+    if not pairs:
+        messagebox.showinfo("Vuoto", f"Nessun risultato nel file:\n{input_file}")
+        root.destroy()
+        return
+
+    stato = load_state(input_file)
     azioni = []
     if stato:
-        root.withdraw()
         ritrovate = sum(1 for p in pairs if (p["a"], p["b"]) in stato)
         if ritrovate and messagebox.askyesno(
             "Revisione precedente",
@@ -566,12 +709,19 @@ def run():
             "(No ricomincia da capo e scarta le decisioni salvate)",
         ):
             apply_state(pairs, stato)
-            azioni = load_undo()
+            azioni = load_undo(input_file)
         else:
-            clear_state()
-        root.deiconify()
+            clear_state(input_file)
 
-    Reviewer(root, pairs, undo=azioni)
+    root.deiconify()
+    reviewer = _aperto = Reviewer(root, pairs, input_file=input_file, undo=azioni)
+    if not any(reviewer._aperta(p) for p in pairs):
+        messagebox.showinfo(
+            "Niente da decidere",
+            "Ogni coppia è già stata decisa, oppure le manca almeno un file.\n\n"
+            "Se non te lo aspettavi, controlla che il disco con le immagini sia "
+            "collegato, o rilancia Finder.",
+        )
     root.mainloop()
 
 
