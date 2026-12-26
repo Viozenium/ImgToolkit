@@ -5,19 +5,44 @@ si può usare (e provare) senza aprire una finestra.
 """
 
 import errno
+import io
 import json
 import os
 import shutil
+import stat
 import subprocess
 import sys
 import time
 
 from PIL import Image, ImageFile, ImageOps
 
+from converter_core import (
+    _apply_transparent_color,
+    _flatten_transparency,
+    _reduce_to_8_bit,
+)
+
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
+def _desktop():
+    """Il Desktop vero: su Windows OneDrive può averlo spostato fuori da ~/Desktop."""
+    if sys.platform == "win32":
+        import winreg
+
+        try:
+            with winreg.OpenKey(
+                winreg.HKEY_CURRENT_USER,
+                r"Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders",
+            ) as chiave:
+                percorso = os.path.expandvars(winreg.QueryValueEx(chiave, "Desktop")[0])
+            if os.path.isdir(percorso):
+                return percorso
+        except (OSError, TypeError):
+            pass
+    return os.path.join(os.path.expanduser("~"), "Desktop")
+
 INPUT_FILE = "Risultati_somiglianza.txt"
-CHECK_FOLDER = os.path.join(os.path.expanduser("~"), "Desktop", "Immagini Duplicate")
+CHECK_FOLDER = os.path.join(_desktop(), "Immagini Duplicate")
 
 LAST_RESULTS_FILE = os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "ultimo_risultato.txt"
@@ -47,11 +72,15 @@ def find_results():
     return None
 
 def load_results(input_file=INPUT_FILE):
-    """Legge le coppie prodotte da Finder: 'percorso a | percorso b | score'."""
+    """Legge le coppie prodotte da Finder: 'percorso a | percorso b | score'.
+
+    Solleva OSError o UnicodeDecodeError se il file non si può leggere, o se
+    non è un testo UTF-8: l'utente può averne scelto uno qualsiasi.
+    """
     results = []
     if not os.path.exists(input_file):
         return results
-    with open(input_file, "r", encoding="utf-8") as f:
+    with open(input_file, "r", encoding="utf-8-sig", errors="surrogatepass") as f:
         for line in f:
             parts = line.strip().split(" | ")
             if len(parts) != 3:
@@ -76,19 +105,25 @@ STATE_SUFFIX = ".stato.json"
 def state_path(input_file=INPUT_FILE):
     return os.path.splitext(input_file)[0] + STATE_SUFFIX
 
-def load_state(input_file=INPUT_FILE):
-    """Ritorna {(a, b): stato} di una revisione precedente, {} se non c'è."""
-    percorso = state_path(input_file)
-    if not os.path.isfile(percorso):
-        return {}
+def chiave_coppia(a, b):
+    """Identità di una coppia, la stessa per C:/foto/a.jpg e C:\\foto\\a.jpg."""
+    return tuple(os.path.normcase(os.path.normpath(p)) for p in (a, b))
+
+def _leggi_stato(input_file, campo):
+    """Le voci di un campo del file di stato, [] se manca o è rovinato."""
     try:
-        with open(percorso, encoding="utf-8") as f:
+        with open(state_path(input_file), encoding="utf-8", errors="surrogatepass") as f:
             dati = json.load(f)
     except (OSError, ValueError):
-        return {}
+        return []
+    voci = dati.get(campo) if isinstance(dati, dict) else None
+    return [v for v in voci if isinstance(v, dict)] if isinstance(voci, list) else []
+
+def load_state(input_file=INPUT_FILE):
+    """Ritorna {chiave_coppia: stato} di una revisione precedente, {} se non c'è."""
     return {
-        (voce["a"], voce["b"]): voce["state"]
-        for voce in dati.get("pairs", [])
+        chiave_coppia(voce["a"], voce["b"]): voce["state"]
+        for voce in _leggi_stato(input_file, "pairs")
         if voce.get("state") in ("done", "skipped") and voce.get("a") and voce.get("b")
     }
 
@@ -115,7 +150,7 @@ def save_state(pairs, input_file=INPUT_FILE, undo=None, missing=frozenset()):
         return
     tmp = percorso + ".tmp"
     try:
-        with open(tmp, "w", encoding="utf-8") as f:
+        with open(tmp, "w", encoding="utf-8", errors="surrogatepass") as f:
             json.dump(
                 {"version": 3, "pairs": decise, "undo": undo or []},
                 f,
@@ -127,16 +162,8 @@ def save_state(pairs, input_file=INPUT_FILE, undo=None, missing=frozenset()):
 
 def load_undo(input_file=INPUT_FILE):
     """Pila degli annullamenti salvata, così Z funziona anche dopo una riapertura."""
-    percorso = state_path(input_file)
-    if not os.path.isfile(percorso):
-        return []
-    try:
-        with open(percorso, encoding="utf-8") as f:
-            dati = json.load(f)
-    except (OSError, ValueError):
-        return []
     azioni = []
-    for voce in dati.get("undo", []):
+    for voce in _leggi_stato(input_file, "undo"):
         try:
             azioni.append(
                 {
@@ -158,10 +185,16 @@ def clear_state(input_file=INPUT_FILE):
         pass
 
 def apply_state(pairs, stato):
-    """Applica gli stati salvati alle coppie. Ritorna quante ne ha ritrovate."""
+    """Applica gli stati salvati alle coppie. Ritorna quante ne ha ritrovate.
+
+    Una coppia spostata che ha di nuovo entrambi i file al loro posto torna da
+    decidere: qualcuno li ha riportati indietro a mano.
+    """
     trovate = 0
     for p in pairs:
-        salvato = stato.get((p["a"], p["b"]))
+        salvato = stato.get(chiave_coppia(p["a"], p["b"]))
+        if salvato == "done" and os.path.exists(p["a"]) and os.path.exists(p["b"]):
+            continue
         if salvato:
             p["state"] = salvato
             trovate += 1
@@ -198,11 +231,26 @@ def _rinomina_o_copia(origine, dest):
             raise
     try:
         shutil.copy2(origine, dest)
-        os.remove(origine)
+        _elimina(origine)
     except OSError:
         if os.path.exists(origine) and os.path.exists(dest):
-            os.remove(dest)
+            _elimina(dest)
         raise
+
+def _elimina(path):
+    """os.remove che su Windows accetta anche i file di sola lettura."""
+    try:
+        os.remove(path)
+    except PermissionError:
+        modo = os.stat(path).st_mode
+        if modo & stat.S_IWRITE:
+            raise
+        os.chmod(path, modo | stat.S_IWRITE)
+        try:
+            os.remove(path)
+        except OSError:
+            os.chmod(path, modo)
+            raise
 
 def move_to_check_folder(path, folder=CHECK_FOLDER):
     """Sposta il file evitando di sovrascrivere omonimi. Ritorna la destinazione.
@@ -253,14 +301,44 @@ def raddrizza(img):
     except Exception:
         return img
 
+def in_rgb(img):
+    """Immagine RGB a 8 bit come la mostrerebbe un visualizzatore.
+
+    convert("RGB") da solo butta via la trasparenza e satura i 16 bit: disegni
+    diversi su fondo trasparente diventerebbero lo stesso rettangolo nero.
+    Lo sfondo è bianco, o nero se sul bianco il disegno non si vedrebbe.
+    """
+    img = _reduce_to_8_bit(_apply_transparent_color(img))
+    if img.mode == "PA" or (img.mode == "P" and "transparency" in img.info):
+        img = img.convert("RGBA")
+    if img.mode not in ("RGBA", "LA"):
+        return img.convert("RGB")
+    minimo, massimo = img.getchannel("A").getextrema()
+    if minimo == 255 or massimo == 0:  # tutta opaca, o tutta trasparente
+        return img.convert("RGB")
+    rgb = _flatten_transparency(img)
+    if all(alto - basso < 16 for basso, alto in rgb.getextrema()):
+        rgb = _flatten_transparency(img, (0, 0, 0))
+    return rgb
+
+def _di_traverso(img):
+    """Vero se l'orientamento EXIF scambia larghezza e altezza."""
+    try:
+        return img.getexif().get(0x0112) in (5, 6, 7, 8)
+    except Exception:
+        return False
+
 def load_image_fast(path, target):
     """Ritorna un'immagine PIL ridimensionata (NON un PhotoImage).
 
     Il draft di JPEG evita di decodificare a piena risoluzione quello che poi verrebbe comunque rimpicciolito.
+    Il file viene letto tutto subito: decodificandolo da disco resterebbe aperto, e su Windows non si potrebbe spostare finché l'anteprima non è pronta.
     """
     try:
-        tw, th = target
-        with Image.open(path) as src:
+        with open(path, "rb") as f:
+            dati = io.BytesIO(f.read())
+        with Image.open(dati) as src:
+            tw, th = reversed(target) if _di_traverso(src) else target
             ow, oh = src.size
             scale = max(ow / tw, oh / th)
             if scale >= 8:
@@ -269,7 +347,7 @@ def load_image_fast(path, target):
                 src.draft("RGB", (ow // 4, oh // 4))
             elif scale >= 2:
                 src.draft("RGB", (ow // 2, oh // 2))
-            img = raddrizza(src).convert("RGB")
+            img = in_rgb(raddrizza(src))
         img.thumbnail(target, Image.BILINEAR)
         return img
     except Exception:

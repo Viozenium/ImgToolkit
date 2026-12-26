@@ -1,0 +1,265 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 1236" width="1510" height="1236" lang="en">
+<title>ImgToolkit - project diagram</title>
+<style>.m{font-family:Consolas, Menlo, 'DejaVu Sans Mono', 'Liberation Mono', monospace}.s,.b{font-family:Arial, Helvetica, 'Liberation Sans', sans-serif}.b{font-weight:bold}</style><defs>
+<filter id="ombra" x="-30%" y="-60%" width="160%" height="240%"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="interna" filterUnits="userSpaceOnUse" x="0" y="0" width="1510" height="1236"><feGaussianBlur stdDeviation="7"/></filter>
+<linearGradient id="blu" x2="0" y2="1"><stop stop-color="#ecedff"/><stop offset="1" stop-color="#d2d8fb"/></linearGradient>
+<linearGradient id="arancio" x2="0" y2="1"><stop stop-color="#fbf3ee"/><stop offset="1" stop-color="#f0dfd6"/></linearGradient>
+<linearGradient id="verde" x2="0" y2="1"><stop stop-color="#ecf4f1"/><stop offset="1" stop-color="#d3e2dd"/></linearGradient>
+<linearGradient id="rosa" x2="0" y2="1"><stop stop-color="#fdeaf1"/><stop offset="1" stop-color="#f4d2df"/></linearGradient>
+<linearGradient id="grigio" x2="0" y2="1"><stop stop-color="#f5f3fb"/><stop offset="1" stop-color="#dfdaed"/></linearGradient>
+<linearGradient id="giallo" x2="0" y2="1"><stop stop-color="#fdf9e8"/><stop offset="1" stop-color="#f1e7c1"/></linearGradient>
+<linearGradient id="utente" x2="0" y2="1"><stop stop-color="#e4ebff"/><stop offset="1" stop-color="#ccd8fb"/></linearGradient>
+<clipPath id="r0"><rect x="41.5" y="37.5" width="559" height="147" rx="24.5" /></clipPath>
+<clipPath id="r1"><rect x="41.5" y="263.5" width="1427" height="181" rx="24.5" /></clipPath>
+<clipPath id="r2"><rect x="41.5" y="549.5" width="399" height="421" rx="24.5" /></clipPath>
+<clipPath id="r3"><rect x="555.5" y="549.5" width="399" height="421" rx="24.5" /></clipPath>
+<clipPath id="r4"><rect x="1069.5" y="549.5" width="399" height="421" rx="24.5" /></clipPath>
+<clipPath id="r5"><rect x="41.5" y="1067.5" width="1427" height="139" rx="24.5" /></clipPath>
+<mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="1510" height="1236"><rect width="1510" height="1236" fill="white"/><rect x="274.5" y="110.0" width="45.0" height="24" fill="black"/><rect x="118.0" y="210.0" width="78.0" height="24" fill="black"/><rect x="703.625" y="210.0" width="102.75000000000001" height="24" fill="black"/><rect x="519.625" y="344.0" width="102.75000000000001" height="24" fill="black"/><rect x="887.625" y="344.0" width="102.75000000000001" height="24" fill="black"/><rect x="202.0" y="508.0" width="78.0" height="24" fill="black"/><rect x="716.0" y="508.0" width="78.0" height="24" fill="black"/><rect x="1230.0" y="508.0" width="78.0" height="24" fill="black"/><rect x="181.375" y="708.0" width="119.25000000000001" height="24" fill="black"/><rect x="670.625" y="708.0" width="168.75" height="24" fill="black"/><rect x="1188.75" y="708.0" width="160.5" height="24" fill="black"/><rect x="454.875" y="705.0" width="86.25" height="42" fill="black"/><rect x="462.125" y="867.0" width="69.75" height="42" fill="black"/><rect x="976.125" y="867.0" width="69.75" height="42" fill="black"/><rect x="108.625" y="1024.0" width="102.75000000000001" height="24" fill="black"/><rect x="299.875" y="1024.0" width="152.25" height="24" fill="black"/><rect x="503.625" y="1024.0" width="102.75000000000001" height="24" fill="black"/><rect x="625.625" y="1024.0" width="102.75000000000001" height="24" fill="black"/><rect x="768.125" y="1024.0" width="135.75" height="24" fill="black"/><rect x="982.625" y="1024.0" width="102.75000000000001" height="24" fill="black"/><rect x="1213.5" y="1024.0" width="111.00000000000001" height="24" fill="black"/></mask></defs>
+<rect width="1510" height="1236" fill="#f3e9fe"/>
+<g><rect x="40" y="37.5" width="562" height="150" rx="26" fill="#fff"/><rect x="40" y="36" width="562" height="150" rx="26" fill="#e5e1f0"/>
+<g clip-path="url(#r0)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M-20,-24h682v270h-682zM66,37.5h510a34.5,34.5 0 0 1 34.5,34.5v98a34.5,34.5 0 0 1 -34.5,34.5h-510a34.5,34.5 0 0 1 -34.5,-34.5v-98a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="40.75" y="36.75" width="560.5" height="148.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="63.5" y="71.5" font-size="16.5" textLength="178.22" class="m" fill="#fff">WINDOWS INSTALLER</text>
+<text x="63.5" y="70.5" font-size="16.5" textLength="178.22" class="m" fill="#675a8a">WINDOWS INSTALLER</text>
+</g>
+<g><rect x="40" y="263.5" width="1430" height="184" rx="26" fill="#fff"/><rect x="40" y="262" width="1430" height="184" rx="26" fill="#d8e1fa"/>
+<g clip-path="url(#r1)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M-20,202h1550v304h-1550zM66,263.5h1378a34.5,34.5 0 0 1 34.5,34.5v132a34.5,34.5 0 0 1 -34.5,34.5h-1378a34.5,34.5 0 0 1 -34.5,-34.5v-132a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="40.75" y="262.75" width="1428.5" height="182.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="63.5" y="297.5" font-size="16.5" textLength="93.65" class="m" fill="#fff">APP SHELL</text>
+<text x="63.5" y="296.5" font-size="16.5" textLength="93.65" class="m" fill="#4a63b0">APP SHELL</text>
+</g>
+<g><rect x="40" y="549.5" width="402" height="424" rx="26" fill="#fff"/><rect x="40" y="548" width="402" height="424" rx="26" fill="#f4e5dc"/>
+<g clip-path="url(#r2)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M-20,488h522v544h-522zM66,549.5h350a34.5,34.5 0 0 1 34.5,34.5v372a34.5,34.5 0 0 1 -34.5,34.5h-350a34.5,34.5 0 0 1 -34.5,-34.5v-372a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="40.75" y="548.75" width="400.5" height="422.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="63.5" y="583.5" font-size="16.5" textLength="157.08" class="m" fill="#fff">IMAGE DISCOVERY</text>
+<text x="63.5" y="582.5" font-size="16.5" textLength="157.08" class="m" fill="#a0683a">IMAGE DISCOVERY</text>
+</g>
+<g><rect x="554" y="549.5" width="402" height="424" rx="26" fill="#fff"/><rect x="554" y="548" width="402" height="424" rx="26" fill="#d7e8e1"/>
+<g clip-path="url(#r3)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M494,488h522v544h-522zM580,549.5h350a34.5,34.5 0 0 1 34.5,34.5v372a34.5,34.5 0 0 1 -34.5,34.5h-350a34.5,34.5 0 0 1 -34.5,-34.5v-372a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="554.75" y="548.75" width="400.5" height="422.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="577.5" y="583.5" font-size="16.5" textLength="114.79" class="m" fill="#fff">PAIR REVIEW</text>
+<text x="577.5" y="582.5" font-size="16.5" textLength="114.79" class="m" fill="#33795a">PAIR REVIEW</text>
+</g>
+<g><rect x="1068" y="549.5" width="402" height="424" rx="26" fill="#fff"/><rect x="1068" y="548" width="402" height="424" rx="26" fill="#f8dae4"/>
+<g clip-path="url(#r4)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M1008,488h522v544h-522zM1094,549.5h350a34.5,34.5 0 0 1 34.5,34.5v372a34.5,34.5 0 0 1 -34.5,34.5h-350a34.5,34.5 0 0 1 -34.5,-34.5v-372a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="1068.75" y="548.75" width="400.5" height="422.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="1091.5" y="583.5" font-size="16.5" textLength="146.5" class="m" fill="#fff">JPG CONVERSION</text>
+<text x="1091.5" y="582.5" font-size="16.5" textLength="146.5" class="m" fill="#a83a66">JPG CONVERSION</text>
+</g>
+<g><rect x="40" y="1067.5" width="1430" height="142" rx="26" fill="#fff"/><rect x="40" y="1066" width="1430" height="142" rx="26" fill="#f5edcf"/>
+<g clip-path="url(#r5)"><path fill-rule="evenodd" fill="#7a6ba8" fill-opacity=".4" filter="url(#interna)" d="M-20,1006h1550v262h-1550zM66,1067.5h1378a34.5,34.5 0 0 1 34.5,34.5v90a34.5,34.5 0 0 1 -34.5,34.5h-1378a34.5,34.5 0 0 1 -34.5,-34.5v-90a34.5,34.5 0 0 1 34.5,-34.5z"/></g>
+<rect x="40.75" y="1066.75" width="1428.5" height="140.5" rx="25.25" fill="none" stroke="#c3b8dc" stroke-width="1.5"/>
+<text x="1309.07" y="1101.5" font-size="16.5" textLength="135.93" class="m" fill="#fff">FILES ON DISK</text>
+<text x="1309.07" y="1100.5" font-size="16.5" textLength="135.93" class="m" fill="#8a7020">FILES ON DISK</text>
+</g>
+<g mask="url(#m)" fill="none" stroke-linejoin="round"><path d="M252,122 L338,122 M157,162 L157,248 M755,156 L755,304 M655,356 L490,356 M855,356 L1020,356 M755,396 L755,470 Q755,484 741,484 L255,484 Q241,484 241,498 L241,590 M755,396 L755,590 M755,396 L755,470 Q755,484 769,484 L1255,484 Q1269,484 1269,498 L1269,590 M241,682 L241,754 M755,682 L755,754 M1269,682 L1269,754 M241,943 L241,986 Q241,1000 227,1000 L174,1000 Q160,1000 160,1014 L160,1094 M241,943 L241,986 Q241,1000 255,1000 L362,1000 Q376,1000 376,1014 L376,1094 M241,943 L241,986 Q241,1000 255,1000 L541,1000 Q555,1000 555,1014 L555,1094 M755,943 L755,986 Q755,1000 741,1000 L691,1000 Q677,1000 677,1014 L677,1094 M755,943 L755,986 Q755,1000 769,1000 L822,1000 Q836,1000 836,1014 L836,1094 M755,943 L755,986 Q755,1000 769,1000 L1020,1000 Q1034,1000 1034,1014 L1034,1094 M1269,943 L1269,1094 M1180,90 L1228,90" stroke="#fff" stroke-opacity=".627" stroke-width="3" transform="translate(2,2)"/><path d="M252,122 L338,122 M157,162 L157,248 M755,156 L755,304 M655,356 L490,356 M855,356 L1020,356 M755,396 L755,470 Q755,484 741,484 L255,484 Q241,484 241,498 L241,590 M755,396 L755,590 M755,396 L755,470 Q755,484 769,484 L1255,484 Q1269,484 1269,498 L1269,590 M241,682 L241,754 M755,682 L755,754 M1269,682 L1269,754 M241,943 L241,986 Q241,1000 227,1000 L174,1000 Q160,1000 160,1014 L160,1094 M241,943 L241,986 Q241,1000 255,1000 L362,1000 Q376,1000 376,1014 L376,1094 M241,943 L241,986 Q241,1000 255,1000 L541,1000 Q555,1000 555,1014 L555,1094 M755,943 L755,986 Q755,1000 741,1000 L691,1000 Q677,1000 677,1014 L677,1094 M755,943 L755,986 Q755,1000 769,1000 L822,1000 Q836,1000 836,1014 L836,1094 M755,943 L755,986 Q755,1000 769,1000 L1020,1000 Q1034,1000 1034,1014 L1034,1094 M1269,943 L1269,1094 M1180,90 L1228,90" stroke="#7f6aa6" stroke-width="2.6"/><path d="M341,642 L484,642 Q498,642 498,656 L498,798 Q498,812 512,812 L560,812 M422,888 L560,888 M936,888 L1074,888 M1180,124 L1228,124" stroke="#7f6aa6" stroke-width="2.4" stroke-dasharray="7 5"/></g><path d="M350,122 L337,130 L337,114Z M157,260 L149,247 L165,247Z M755,316 L747,303 L763,303Z M478,356 L491,348 L491,364Z M1032,356 L1019,364 L1019,348Z M241,602 L233,589 L249,589Z M755,602 L747,589 L763,589Z M1269,602 L1261,589 L1277,589Z M241,766 L233,753 L249,753Z M755,766 L747,753 L763,753Z M1269,766 L1261,753 L1277,753Z M572,812 L559,820 L559,804Z M572,888 L559,896 L559,880Z M1086,888 L1073,896 L1073,880Z M160,1106 L152,1093 L168,1093Z M376,1106 L368,1093 L384,1093Z M555,1106 L547,1093 L563,1093Z M677,1106 L669,1093 L685,1093Z M836,1106 L828,1093 L844,1093Z M1034,1106 L1026,1093 L1042,1093Z M1269,1106 L1261,1093 L1277,1093Z M1240,90 L1227,98 L1227,82Z M1240,124 L1227,132 L1227,116Z" fill="#7f6aa6"/>
+<g>
+<rect x="62" y="96" width="190" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="62" y="88" width="190" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="62" y="87" width="190" height="76" rx="15" fill="#aea6c6"/><rect x="62" y="84" width="190" height="76" rx="15" fill="url(#grigio)"/>
+<rect x="64.25" y="86.25" width="185.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="62.75" y="84.75" width="188.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="81.5" y="117.5" font-size="18.5" textLength="132.08" class="b" fill="#15101f">Windows setup</text>
+<text x="81.5" y="138.5" font-size="15" textLength="115.46" class="m" fill="#625a7a">ImgToolkit.iss</text>
+</g>
+<g>
+<rect x="352" y="96" width="228" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="352" y="88" width="228" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="352" y="87" width="228" height="76" rx="15" fill="#aea6c6"/><rect x="352" y="84" width="228" height="76" rx="15" fill="url(#grigio)"/>
+<rect x="354.25" y="86.25" width="223.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="352.75" y="84.75" width="226.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="371.5" y="117.5" font-size="18.5" textLength="122.13" class="b" fill="#15101f">Dependencies</text>
+<text x="371.5" y="138.5" font-size="15" textLength="181.43" class="m" fill="#625a7a">installa_dipendenze.py</text>
+</g>
+<g>
+<rect x="292" y="330" width="184" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="292" y="322" width="184" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="292" y="321" width="184" height="76" rx="15" fill="#a3a9dc"/><rect x="292" y="318" width="184" height="76" rx="15" fill="url(#blu)"/>
+<rect x="294.25" y="320.25" width="179.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="292.75" y="318.75" width="182.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="311.5" y="351.5" font-size="18.5" textLength="108.04" class="b" fill="#15101f">User manual</text>
+<text x="311.5" y="372.5" font-size="15" textLength="74.22" class="m" fill="#565b8c">manual.py</text>
+</g>
+<g>
+<rect x="655" y="330" width="200" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="655" y="322" width="200" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="655" y="321" width="200" height="76" rx="15" fill="#a3a9dc"/><rect x="655" y="318" width="200" height="76" rx="15" fill="url(#blu)"/>
+<rect x="657.25" y="320.25" width="195.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="655.75" y="318.75" width="198.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="674.5" y="351.5" font-size="18.5" textLength="81.17" class="b" fill="#15101f">Launcher</text>
+<text x="674.5" y="372.5" font-size="15" textLength="90.72" class="m" fill="#565b8c">launcher.py</text>
+</g>
+<g>
+<rect x="1034" y="330" width="184" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="1034" y="322" width="184" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="1034" y="321" width="184" height="76" rx="15" fill="#a3a9dc"/><rect x="1034" y="318" width="184" height="76" rx="15" fill="url(#blu)"/>
+<rect x="1036.25" y="320.25" width="179.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="1034.75" y="318.75" width="182.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="1053.5" y="351.5" font-size="18.5" textLength="123.11" class="b" fill="#15101f">About window</text>
+<text x="1053.5" y="372.5" font-size="15" textLength="57.73" class="m" fill="#565b8c">info.py</text>
+</g>
+<g>
+<rect x="1264" y="330" width="184" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="1264" y="322" width="184" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="1264" y="321" width="184" height="76" rx="15" fill="#a3a9dc"/><rect x="1264" y="318" width="184" height="76" rx="15" fill="url(#blu)"/>
+<rect x="1266.25" y="320.25" width="179.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="1264.75" y="318.75" width="182.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="1283.5" y="351.5" font-size="18.5" textLength="119.04" class="b" fill="#15101f">Shared theme</text>
+<text x="1283.5" y="372.5" font-size="15" textLength="65.98" class="m" fill="#565b8c">theme.py</text>
+</g>
+<g>
+<rect x="141" y="616" width="200" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="141" y="608" width="200" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="141" y="607" width="200" height="76" rx="15" fill="#c4aaa0"/><rect x="141" y="604" width="200" height="76" rx="15" fill="url(#arancio)"/>
+<rect x="143.25" y="606.25" width="195.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="141.75" y="604.75" width="198.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="160.5" y="637.5" font-size="18.5" textLength="77.78" class="b" fill="#15101f">Finder UI</text>
+<text x="160.5" y="658.5" font-size="15" textLength="74.22" class="m" fill="#77604f">finder.py</text>
+</g>
+<g>
+<rect x="60" y="780" width="362" height="174" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="60" y="772" width="362" height="174" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="60" y="771" width="362" height="174" rx="15" fill="#c4aaa0"/><rect x="60" y="768" width="362" height="174" rx="15" fill="url(#arancio)"/>
+<rect x="62.25" y="770.25" width="357.5" height="169.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="60.75" y="768.75" width="360.5" height="172.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="79.5" y="801.5" font-size="18.5" textLength="117.7" class="b" fill="#15101f">Finder engine</text>
+<text x="79.5" y="822.5" font-size="15" textLength="115.46" class="m" fill="#77604f">finder_core.py</text>
+<path d="M79.5,838H402.5" stroke="#c4aaa0" stroke-opacity=".75"/>
+<text x="79.5" y="864" font-size="14" textLength="68.47" class="s" fill="#2c2438">scan folder</text><text x="302.44" y="864" font-size="14" textLength="100.06" class="m" fill="#77604f">load_images()</text>
+<text x="79.5" y="889" font-size="14" textLength="106.6" class="s" fill="#2c2438">embed with CLIP</text><text x="248.56" y="889" font-size="14" textLength="153.94" class="m" fill="#77604f">compute_embeddings()</text>
+<text x="79.5" y="914" font-size="14" textLength="115.14" class="s" fill="#2c2438">search with FAISS</text><text x="287.04" y="914" font-size="14" textLength="115.46" class="m" fill="#77604f">find_and_save()</text>
+</g>
+<g>
+<rect x="655" y="616" width="200" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="655" y="608" width="200" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="655" y="607" width="200" height="76" rx="15" fill="#9cb5b3"/><rect x="655" y="604" width="200" height="76" rx="15" fill="url(#verde)"/>
+<rect x="657.25" y="606.25" width="195.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="655.75" y="604.75" width="198.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="674.5" y="637.5" font-size="18.5" textLength="101.88" class="b" fill="#15101f">Reviewer UI</text>
+<text x="674.5" y="658.5" font-size="15" textLength="90.72" class="m" fill="#54686a">reviewer.py</text>
+</g>
+<g>
+<rect x="574" y="780" width="362" height="174" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="574" y="772" width="362" height="174" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="574" y="771" width="362" height="174" rx="15" fill="#9cb5b3"/><rect x="574" y="768" width="362" height="174" rx="15" fill="url(#verde)"/>
+<rect x="576.25" y="770.25" width="357.5" height="169.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="574.75" y="768.75" width="360.5" height="172.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="593.5" y="801.5" font-size="18.5" textLength="124.92" class="b" fill="#15101f">Review engine</text>
+<text x="593.5" y="822.5" font-size="15" textLength="131.95" class="m" fill="#54686a">reviewer_core.py</text>
+<path d="M593.5,838H916.5" stroke="#9cb5b3" stroke-opacity=".75"/>
+<text x="593.5" y="864" font-size="14" textLength="85.58" class="s" fill="#2c2438">load previews</text><text x="785.65" y="864" font-size="14" textLength="130.85" class="m" fill="#54686a">load_image_fast()</text>
+<text x="593.5" y="889" font-size="14" textLength="101.15" class="s" fill="#2c2438">move duplicates</text><text x="747.16" y="889" font-size="14" textLength="169.34" class="m" fill="#54686a">move_to_check_folder()</text>
+<text x="593.5" y="914" font-size="14" textLength="91.81" class="s" fill="#2c2438">save decisions</text><text x="824.13" y="914" font-size="14" textLength="92.37" class="m" fill="#54686a">save_state()</text>
+</g>
+<g>
+<rect x="1169" y="616" width="200" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="1169" y="608" width="200" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="1169" y="607" width="200" height="76" rx="15" fill="#cba0b7"/><rect x="1169" y="604" width="200" height="76" rx="15" fill="url(#rosa)"/>
+<rect x="1171.25" y="606.25" width="195.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="1169.75" y="604.75" width="198.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="1188.5" y="637.5" font-size="18.5" textLength="107.72" class="b" fill="#15101f">Converter UI</text>
+<text x="1188.5" y="658.5" font-size="15" textLength="98.96" class="m" fill="#7d5468">converter.py</text>
+</g>
+<g>
+<rect x="1088" y="780" width="362" height="174" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="1088" y="772" width="362" height="174" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="1088" y="771" width="362" height="174" rx="15" fill="#cba0b7"/><rect x="1088" y="768" width="362" height="174" rx="15" fill="url(#rosa)"/>
+<rect x="1090.25" y="770.25" width="357.5" height="169.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="1088.75" y="768.75" width="360.5" height="172.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="1107.5" y="801.5" font-size="18.5" textLength="161.74" class="b" fill="#15101f">Conversion engine</text>
+<text x="1107.5" y="822.5" font-size="15" textLength="140.2" class="m" fill="#7d5468">converter_core.py</text>
+<path d="M1107.5,838H1430.5" stroke="#cba0b7" stroke-opacity=".75"/>
+<text x="1107.5" y="864" font-size="14" textLength="55.23" class="s" fill="#2c2438">fix colors</text><text x="1284.25" y="864" font-size="14" textLength="146.25" class="m" fill="#7d5468">_normalize_colors()</text>
+<text x="1107.5" y="889" font-size="14" textLength="98.03" class="s" fill="#2c2438">fill transparency</text><text x="1253.46" y="889" font-size="14" textLength="177.04" class="m" fill="#7d5468">_flatten_transparency()</text>
+<text x="1107.5" y="914" font-size="14" textLength="60.68" class="s" fill="#2c2438">write JPG</text><text x="1299.65" y="914" font-size="14" textLength="130.85" class="m" fill="#7d5468">_convert_to_jpg()</text>
+</g>
+<g>
+<rect x="62" y="1120" width="196" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="62" y="1112" width="196" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="62" y="1111" width="196" height="76" rx="15" fill="#c8bb8c"/><rect x="62" y="1108" width="196" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="64.25" y="1110.25" width="191.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="62.75" y="1108.75" width="194.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="81.5" y="1141.5" font-size="18.5" textLength="99.06" class="b" fill="#15101f">CLIP model</text>
+<text x="81.5" y="1162.5" font-size="15" textLength="156.69" class="m" fill="#6f6540">HF cache or models/</text>
+</g>
+<g>
+<rect x="274" y="1120" width="204" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="274" y="1112" width="204" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="274" y="1111" width="204" height="76" rx="15" fill="#c8bb8c"/><rect x="274" y="1108" width="204" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="276.25" y="1110.25" width="199.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="274.75" y="1108.75" width="202.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="293.5" y="1141.5" font-size="18.5" textLength="154.12" class="b" fill="#15101f">Embedding cache</text>
+<text x="293.5" y="1162.5" font-size="15" textLength="164.94" class="m" fill="#6f6540">embeddings_cache.npz</text>
+</g>
+<g>
+<rect x="494" y="1120" width="244" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="494" y="1112" width="244" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="494" y="1111" width="244" height="76" rx="15" fill="#c8bb8c"/><rect x="494" y="1108" width="244" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="496.25" y="1110.25" width="239.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="494.75" y="1108.75" width="242.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="513.5" y="1141.5" font-size="18.5" textLength="82.62" class="b" fill="#15101f">Match list</text>
+<text x="513.5" y="1162.5" font-size="15" textLength="206.18" class="m" fill="#6f6540">Risultati_somiglianza.txt</text>
+</g>
+<g>
+<rect x="754" y="1120" width="164" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="754" y="1112" width="164" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="754" y="1111" width="164" height="76" rx="15" fill="#c8bb8c"/><rect x="754" y="1108" width="164" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="756.25" y="1110.25" width="159.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="754.75" y="1108.75" width="162.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="773.5" y="1141.5" font-size="18.5" textLength="108.77" class="b" fill="#15101f">Review state</text>
+<text x="773.5" y="1162.5" font-size="15" textLength="98.96" class="m" fill="#6f6540">*.stato.json</text>
+</g>
+<g>
+<rect x="934" y="1120" width="200" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="934" y="1112" width="200" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="934" y="1111" width="200" height="76" rx="15" fill="#c8bb8c"/><rect x="934" y="1108" width="200" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="936.25" y="1110.25" width="195.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="934.75" y="1108.75" width="198.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="953.5" y="1141.5" font-size="18.5" textLength="145.29" class="b" fill="#15101f">Duplicates folder</text>
+<text x="953.5" y="1162.5" font-size="15" textLength="148.45" class="m" fill="#6f6540">Immagini Duplicate</text>
+</g>
+<g>
+<rect x="1184" y="1120" width="170" height="76" rx="15" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="1184" y="1112" width="170" height="76" rx="15" fill="#8f86b0" fill-opacity=".333"/>
+<rect x="1184" y="1111" width="170" height="76" rx="15" fill="#c8bb8c"/><rect x="1184" y="1108" width="170" height="76" rx="15" fill="url(#giallo)"/>
+<rect x="1186.25" y="1110.25" width="165.5" height="71.5" rx="12.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="1184.75" y="1108.75" width="168.5" height="74.5" rx="14.25" fill="none" stroke="#b5abd0" stroke-width="1.5"/>
+<text x="1203.5" y="1141.5" font-size="18.5" textLength="103.21" class="b" fill="#15101f">JPG images</text>
+<text x="1203.5" y="1162.5" font-size="15" textLength="107.21" class="m" fill="#6f6540">chosen folder</text>
+</g>
+<rect x="701" y="58" width="108" height="108" rx="54" fill="#5a4a86" fill-opacity=".188" filter="url(#ombra)"/>
+<rect x="701" y="49" width="108" height="108" rx="54" fill="#a3a9dc"/><rect x="701" y="46" width="108" height="108" rx="54" fill="url(#utente)"/>
+<rect x="703.25" y="48.25" width="103.5" height="103.5" rx="51.75" fill="none" stroke="#fff" stroke-opacity=".69" stroke-width="1.5"/>
+<rect x="701.75" y="46.75" width="106.5" height="106.5" rx="53.25" fill="none" stroke="#a9add9" stroke-width="1.5"/>
+<text x="733.88" y="106.5" font-size="19" textLength="42.24" class="b" fill="#15101f">User</text>
+<g fill="#54455f" stroke="#fff" stroke-opacity=".44" stroke-width="1.5" paint-order="stroke">
+<text x="1273.53" y="424" font-size="15" textLength="164.94" class="m" >used by every window</text>
+<text x="280.51" y="127" font-size="15" textLength="32.99" class="m" >runs</text>
+<text x="124.01" y="227" font-size="15" textLength="65.98" class="m" >installs</text>
+<text x="709.64" y="227" font-size="15" textLength="90.72" class="m" >opens suite</text>
+<text x="525.64" y="361" font-size="15" textLength="90.72" class="m" >opens guide</text>
+<text x="893.64" y="361" font-size="15" textLength="90.72" class="m" >opens about</text>
+<text x="208.01" y="525" font-size="15" textLength="65.98" class="m" >launches</text>
+<text x="722.01" y="525" font-size="15" textLength="65.98" class="m" >launches</text>
+<text x="1236.01" y="525" font-size="15" textLength="65.98" class="m" >launches</text>
+<text x="187.39" y="725" font-size="15" textLength="107.21" class="m" >runs analysis</text>
+<text x="676.65" y="725" font-size="15" textLength="156.69" class="m" >delegates file work</text>
+<text x="1194.78" y="725" font-size="15" textLength="148.45" class="m" >converts selection</text>
+<text x="460.89" y="722" font-size="15" textLength="74.22" class="m" >remembers</text>
+<text x="460.89" y="740" font-size="15" textLength="74.22" class="m" >last list</text>
+<text x="476.38" y="884" font-size="15" textLength="41.23" class="m" >image</text>
+<text x="468.14" y="902" font-size="15" textLength="57.73" class="m" >helpers</text>
+<text x="990.38" y="884" font-size="15" textLength="41.23" class="m" >image</text>
+<text x="982.14" y="902" font-size="15" textLength="57.73" class="m" >helpers</text>
+<text x="114.64" y="1041" font-size="15" textLength="90.72" class="m" >loads model</text>
+<text x="305.9" y="1041" font-size="15" textLength="140.2" class="m" >reuses embeddings</text>
+<text x="509.64" y="1041" font-size="15" textLength="90.72" class="m" >saves pairs</text>
+<text x="631.64" y="1041" font-size="15" textLength="90.72" class="m" >reads pairs</text>
+<text x="774.15" y="1041" font-size="15" textLength="123.7" class="m" >saves decisions</text>
+<text x="988.64" y="1041" font-size="15" textLength="90.72" class="m" >moves files</text>
+<text x="1219.52" y="1041" font-size="15" textLength="98.96" class="m" >writes files</text>
+<text x="1256" y="95" font-size="15" textLength="173.19" class="m" >runs, reads or writes</text>
+<text x="1256" y="129" font-size="15" textLength="123.7" class="m" >reuses its code</text>
+</g></svg>

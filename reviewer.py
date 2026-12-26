@@ -10,6 +10,7 @@ from reviewer_core import (
     CHECK_FOLDER,
     INPUT_FILE,
     apply_state,
+    chiave_coppia,
     clear_state,
     find_results,
     load_image_fast,
@@ -41,6 +42,7 @@ from theme import (
     TAB_HOVER,
     TAB_IDLE,
     TABBAR,
+    imposta_icona,
 )
 
 # --------------------------------------------------------------------
@@ -66,8 +68,11 @@ class Reviewer:
 
         self.root.title(f"Duplicate Image Manager · {os.path.basename(input_file)}")
         self.root.configure(bg=BG)
-        self.root.geometry("1280x780")
-        self.root.minsize(900, 600)
+        # I 90 pixel tolti sono la barra del titolo e quella delle applicazioni.
+        larghezza = min(1280, self.root.winfo_screenwidth())
+        altezza = min(780, self.root.winfo_screenheight() - 90)
+        self.root.geometry(f"{larghezza}x{altezza}")
+        self.root.minsize(900, min(altezza, 600))
         self._resize_job = None
         self._last_target = None
 
@@ -87,11 +92,21 @@ class Reviewer:
             ("q", self._close),
         ]:
             for t in (tasto, tasto.upper()):
-                self.root.bind(t, lambda e, f=azione: f())
+                self.root.bind(t, lambda e, f=azione: self._scorciatoia(e, f))
         self.root.bind("<Left>", lambda e: self._go(self.current - 1))
         self.root.bind("<Right>", lambda e: self._go(self.current + 1))
         self.root.protocol("WM_DELETE_WINDOW", self._close)
         self.root.bind("<Configure>", self._on_resize)
+
+    def _scorciatoia(self, event, azione):
+        """Ignora i tasti premuti con Ctrl o Alt: Ctrl+S non deve spostare nulla.
+
+        Tk chiama il comando di "s" anche per Ctrl+S. Resta valido Ctrl+Z.
+        """
+        alt = 0x20000 if sys.platform == "win32" else 0x8
+        if event.state & (0x4 | alt) and azione != self._undo:
+            return
+        azione()
 
     # --------------------------------------------------------------------
     # COPPIE ANCORA DA DECIDERE
@@ -183,23 +198,27 @@ class Reviewer:
         self.score_lbl = tk.Label(header, text="", font=FONT_LG, bg=CARD, fg=HIGHLIGHT)
         self.score_lbl.pack(side="left", padx=16)
 
-        self.names_lbl = tk.Label(header, text="", font=FONT_SM, bg=CARD, fg=MUTED)
-        self.names_lbl.pack(side="left", padx=8)
-
         self.state_lbl = tk.Label(header, text="", font=FONT, bg=CARD, fg=MUTED)
         self.state_lbl.pack(side="right", padx=16)
 
+        self.names_lbl = tk.Label(header, text="", font=FONT_SM, bg=CARD, fg=MUTED)
+        self.names_lbl.pack(side="left", padx=8)
+
         # --------------------------------------------------------------------
         # Pannelli immagini
+        # Sempre larghi uguali: senza pack_propagate(False) si allargherebbero con la foto o con il nome del file, tagliando l'altro.
 
         img_area = tk.Frame(content, bg=BG)
         img_area.pack(fill="both", expand=True, padx=16, pady=12)
+        img_area.rowconfigure(0, weight=1)
+        img_area.columnconfigure((0, 1), weight=1, uniform="lato")
 
         # --------------------------------------------------------------------
         # Pannello sinistro
 
         left_wrap = tk.Frame(img_area, bg=CARD)
-        left_wrap.pack(side="left", fill="both", expand=True, padx=(0, 6))
+        left_wrap.grid(row=0, column=0, sticky="nsew", padx=(0, 6))
+        left_wrap.pack_propagate(False)
 
         self.lbl_a_title = tk.Label(
             left_wrap,
@@ -215,7 +234,7 @@ class Reviewer:
         tk.Frame(left_wrap, bg=ACCENT, height=1).pack(fill="x")
 
         self.img_lbl_a = tk.Label(
-            left_wrap, bg=CARD, cursor="hand2", fg=MUTED, font=FONT
+            left_wrap, bg=CARD, cursor="hand2", fg=MUTED, font=FONT, bd=0, padx=0, pady=0
         )
         self.img_lbl_a.pack(fill="both", expand=True, padx=8, pady=8)
         self.img_lbl_a.bind(
@@ -226,7 +245,8 @@ class Reviewer:
         # Pannello destro
 
         right_wrap = tk.Frame(img_area, bg=CARD)
-        right_wrap.pack(side="right", fill="both", expand=True, padx=(6, 0))
+        right_wrap.grid(row=0, column=1, sticky="nsew", padx=(6, 0))
+        right_wrap.pack_propagate(False)
 
         self.lbl_b_title = tk.Label(
             right_wrap,
@@ -242,7 +262,7 @@ class Reviewer:
         tk.Frame(right_wrap, bg=ACCENT, height=1).pack(fill="x")
 
         self.img_lbl_b = tk.Label(
-            right_wrap, bg=CARD, cursor="hand2", fg=MUTED, font=FONT
+            right_wrap, bg=CARD, cursor="hand2", fg=MUTED, font=FONT, bd=0, padx=0, pady=0
         )
         self.img_lbl_b.pack(fill="both", expand=True, padx=8, pady=8)
         self.img_lbl_b.bind(
@@ -360,9 +380,7 @@ class Reviewer:
     def _resize_done(self):
         self._resize_job = None
         self._render_tabs()
-        w = max(self.img_lbl_a.winfo_width(), 500)
-        h = max(self.img_lbl_a.winfo_height(), 440)
-        target = (w, h)
+        target = self._misura_riquadro()
         if target == self._last_target:
             return
         self._last_target = target
@@ -372,14 +390,18 @@ class Reviewer:
             pair = self.pairs[self.current]
             self._load_pair_async(pair["a"], pair["b"])
 
+    def _misura_riquadro(self):
+        """Spazio per un'immagine; un valore plausibile se la finestra non c'è ancora."""
+        w = min(self.img_lbl_a.winfo_width(), self.img_lbl_b.winfo_width())
+        h = min(self.img_lbl_a.winfo_height(), self.img_lbl_b.winfo_height())
+        return (w, h) if w > 1 and h > 1 else (500, 440)
+
     # --------------------------------------------------------------------
     # CARICAMENTO IMMAGINI ASINCRONO
 
     def _load_pair_async(self, path_a, path_b):
         self.root.update_idletasks()
-        w = max(self.img_lbl_a.winfo_width(), 500)
-        h = max(self.img_lbl_a.winfo_height(), 440)
-        target = (w, h)
+        target = self._misura_riquadro()
         self._last_target = target
         self._load_token += 1
         token = self._load_token
@@ -394,6 +416,8 @@ class Reviewer:
         """Solo lavoro PIL qui: niente oggetti Tk fuori dal main thread."""
         results = {}
         for path, key in [(path_a, "a"), (path_b, "b")]:
+            if token != self._load_token:
+                return
             chiave = (path, target)
             with self._cache_lock:
                 img = self._pil_cache.pop(chiave, None)
@@ -448,7 +472,16 @@ class Reviewer:
         return (path, dest) if dest else None
 
     def _salva_stato(self):
-        save_state(self.pairs, self._input_file, self._undo_stack, self._mancanti)
+        """Salva le decisioni, o toglie il file di stato se non resta nulla da decidere.
+
+        Un file mancante conta come già spostato solo se la sua cartella c'è:
+        con il disco scollegato sembrerebbe tutto deciso, e le decisioni prese
+        fin lì verrebbero cancellate.
+        """
+        cartelle = {os.path.dirname(x) for x in self._mancanti}
+        assenti = {c for c in cartelle if c and not os.path.isdir(c)}
+        spostati = {x for x in self._mancanti if os.path.dirname(x) not in assenti}
+        save_state(self.pairs, self._input_file, self._undo_stack, spostati)
 
     def _annota(self, spostamenti):
         """Registra l'azione appena fatta in cima alla pila degli annullamenti.
@@ -529,17 +562,24 @@ class Reviewer:
         self._sposta_e_avanza("a", "b")
 
     def _skip(self):
-        self._annota([])
-        self._set_state(self.current, "skipped")
-        self._salva_stato()
+        """Segna come saltata una coppia da decidere; se è già decisa passa oltre."""
+        if self._aperta(self.pairs[self.current]):
+            self._annota([])
+            self._set_state(self.current, "skipped")
+            self._salva_stato()
         self._advance()
 
     def _trova_coppia(self, azione):
         """Posizione attuale della coppia di un'azione, None se non è in elenco."""
         a, b = azione.get("a"), azione.get("b")
         if a and b:
+            chiave = chiave_coppia(a, b)
             return next(
-                (i for i, p in enumerate(self.pairs) if p["a"] == a and p["b"] == b),
+                (
+                    i
+                    for i, p in enumerate(self.pairs)
+                    if chiave_coppia(p["a"], p["b"]) == chiave
+                ),
                 None,
             )
         i = azione.get("index", -1)
@@ -685,6 +725,7 @@ _aperto = None
 def run():
     global _aperto
     root = tk.Tk()
+    imposta_icona(root)
     root.withdraw()
 
     input_file = _scegli_risultati()
@@ -692,7 +733,16 @@ def run():
         root.destroy()
         return
 
-    pairs = load_results(input_file)
+    try:
+        pairs = load_results(input_file)
+    except (OSError, UnicodeDecodeError) as e:
+        messagebox.showerror(
+            "Elenco non leggibile",
+            f"Non riesco a leggere:\n{input_file}\n\n{e}\n\n"
+            "Scegli il file di testo prodotto da Finder.",
+        )
+        root.destroy()
+        return
     if not pairs:
         messagebox.showinfo("Vuoto", f"Nessun risultato nel file:\n{input_file}")
         root.destroy()
@@ -701,7 +751,7 @@ def run():
     stato = load_state(input_file)
     azioni = []
     if stato:
-        ritrovate = sum(1 for p in pairs if (p["a"], p["b"]) in stato)
+        ritrovate = sum(1 for p in pairs if chiave_coppia(p["a"], p["b"]) in stato)
         if ritrovate and messagebox.askyesno(
             "Revisione precedente",
             f"Trovate {ritrovate} coppie già decise in una sessione "

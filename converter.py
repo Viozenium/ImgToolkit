@@ -19,6 +19,7 @@ from theme import (
     HIGHLIGHT,
     HIGHLIGHT_ACT,
     MUTED,
+    imposta_icona,
 )
 
 # --------------------------------------------------------------------
@@ -27,12 +28,14 @@ from theme import (
 
 def converter_main(parent, standalone=False):
     root = tk.Toplevel(parent)
+    imposta_icona(root)
     root.title("JPG Converter")
     root.geometry("700x620")
     root.resizable(False, False)
     root.configure(bg=BG)
 
     selected_paths = []
+    dest_proposta = [""]    # ultima destinazione compilata in automatico
 
     # --------------------------------------------------------------------
     # Stato della conversione
@@ -168,8 +171,9 @@ def converter_main(parent, standalone=False):
             files_var.set(
                 paths[0] if len(paths) == 1 else f"{len(paths)} file selezionati"
             )
-            if not dest_var.get():
-                dest_var.set(os.path.dirname(paths[0]))
+            if dest_var.get().strip() in ("", dest_proposta[0]):
+                dest_proposta[0] = os.path.dirname(paths[0])
+                dest_var.set(dest_proposta[0])
 
     entry_row(card, "File da convertire:", files_var, browse_files, readonly=True)
     dest_var = tk.StringVar()

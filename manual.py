@@ -23,6 +23,7 @@ from theme import (
     MUTED,
     NAV_HOVER,
     NAV_IDLE,
+    imposta_icona,
 )
 
 # --------------------------------------------------------------------
@@ -161,7 +162,8 @@ SECTIONS = [
             (
                 "li",
                 "Includi sottocartelle (disattiva) - estende l'analisi a tutte "
-                "le sottocartelle.",
+                "le sottocartelle, tranne «Immagini Duplicate», che contiene "
+                "quelle già scartate.",
             ),
             (
                 "li",
@@ -640,6 +642,7 @@ def _render(txt, sections):
 
 def manual_main(parent, standalone=False):
     root = tk.Toplevel(parent)
+    imposta_icona(root)
     root.title("Manuale d'uso")
     root.geometry("900x640")
     root.minsize(780, 520)

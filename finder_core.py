@@ -23,8 +23,14 @@ if os.path.isdir(_local_models) and "HF_HOME" not in os.environ:
     os.environ["TORCH_HOME"] = _local_models
 
 
+MODEL_REPO = "clip-vit-b-32-laion2b-s34b-b79k"
+
+
 def _find_model_path():
     """Cerca il checkpoint scansionando le cache note (nessun hash hardcoded).
+
+    Il nome deve essere quello completo: esistono altri ViT-B-32, con pesi o
+    architettura diversi, che un altro programma può aver messo nella cache.
 
     Ordine: $HF_HOME/hub, cache HuggingFace standard, models/ accanto allo script.
     """
@@ -43,7 +49,7 @@ def _find_model_path():
         if not os.path.isdir(root):
             continue
         for repo in os.listdir(root):
-            if "ViT-B-32" not in repo:
+            if not repo.lower().endswith(MODEL_REPO):
                 continue
             snapshots = os.path.join(root, repo, "snapshots")
             if not os.path.isdir(snapshots):
@@ -76,7 +82,7 @@ import time  # noqa: E402
 
 from PIL import Image, ImageFile  # noqa: E402
 
-from reviewer_core import raddrizza  # noqa: E402
+from reviewer_core import CHECK_FOLDER, in_rgb, raddrizza  # noqa: E402
 
 ImageFile.LOAD_TRUNCATED_IMAGES = True
 
@@ -146,8 +152,9 @@ CACHE_FILENAME = "embeddings_cache.npz"
 
 # Da aumentare quando cambia il modo di calcolare gli embedding, le cache precedenti si scartano.
 # 2 = le immagini vengono raddrizzate secondo l'orientamento EXIF.
+# 3 = trasparenze composte su uno sfondo e 16 bit riscalati, e nella cache c'è anche la dimensione dei file.
 
-CACHE_VERSION = 2
+CACHE_VERSION = 3
 
 VALID_EXT = (".jpg", ".jpeg", ".png", ".webp", ".bmp")
 
@@ -280,7 +287,7 @@ class ImageDataset:
         path = self.paths[idx]
         try:
             with Image.open(path) as src:
-                img = raddrizza(src).convert("RGB")
+                img = in_rgb(raddrizza(src))
             return self.transform(img), path
         except Exception:
             return None, path
@@ -301,17 +308,28 @@ def collate_skip_broken(batch):
 
 
 def load_images(folder, recursive=False):
+    """Percorsi delle immagini nella cartella, in ordine.
+
+    Scendendo nelle sottocartelle salta quella dei duplicati: le immagini già
+    scartate verrebbero trovate di nuovo a ogni analisi.
+    """
     if recursive:
         found = []
-        for root, _dirs, files in os.walk(folder):
+        scartate = os.path.normcase(CHECK_FOLDER)
+        for root, dirs, files in os.walk(folder):
+            dirs[:] = [
+                d
+                for d in dirs
+                if os.path.normcase(os.path.abspath(os.path.join(root, d))) != scartate
+            ]
             for f in files:
                 if f.lower().endswith(VALID_EXT):
                     found.append(os.path.join(root, f))
         return sorted(found)
     return sorted(
-        os.path.join(folder, f)
-        for f in os.listdir(folder)
-        if f.lower().endswith(VALID_EXT)
+        voce.path
+        for voce in os.scandir(folder)
+        if voce.name.lower().endswith(VALID_EXT) and voce.is_file()
     )
 
 
@@ -324,7 +342,7 @@ def _cache_path(folder):
 
 
 def load_embedding_cache(folder, log):
-    """Ritorna dict: relpath -> (mtime, embedding np.array)."""
+    """Ritorna dict: relpath -> (mtime, dimensione, embedding np.array)."""
     p = _cache_path(folder)
     if not os.path.isfile(p):
         return {}
@@ -336,8 +354,12 @@ def load_embedding_cache(folder, log):
                 return {}
             paths = data["paths"]
             mtimes = data["mtimes"]
+            sizes = data["sizes"]
             embs = data["embeddings"]
-        cache = {str(paths[i]): (float(mtimes[i]), embs[i]) for i in range(len(paths))}
+        cache = {
+            str(paths[i]): (float(mtimes[i]), int(sizes[i]), embs[i])
+            for i in range(len(paths))
+        }
         log(f"Cache trovata: {len(cache)} embeddings")
         return cache
     except Exception as e:
@@ -353,10 +375,16 @@ def save_embedding_cache(folder, cache, log):
     try:
         paths = np.array(list(cache.keys()))
         mtimes = np.array([v[0] for v in cache.values()], dtype=np.float64)
-        embs = np.stack([v[1] for v in cache.values()]).astype(np.float32)
+        sizes = np.array([v[1] for v in cache.values()], dtype=np.int64)
+        embs = np.stack([v[2] for v in cache.values()]).astype(np.float32)
         with open(tmp, "wb") as f:
             np.savez_compressed(
-                f, paths=paths, mtimes=mtimes, embeddings=embs, version=CACHE_VERSION
+                f,
+                paths=paths,
+                mtimes=mtimes,
+                sizes=sizes,
+                embeddings=embs,
+                version=CACHE_VERSION,
             )
         os.replace(tmp, _cache_path(folder))
         log(f"Cache salvata ({len(cache)} embeddings)")
@@ -400,18 +428,22 @@ def _compute_embeddings(
     def rel(p):
         return os.path.relpath(p, folder)
 
+    # --------------------------------------------------------------------
+    # Data e dimensione devono essere identiche, non solo vicine.
+    # File scritti insieme (estratti, convertiti) distano meno di un secondo, e rinominandone uno al posto di un altro si riuserebbe l'embedding sbagliato.
+
     reused = {}
     to_compute = []
     for p in paths:
         try:
-            mt = os.path.getmtime(p)
+            info = os.stat(p)
         except OSError:
             continue
         r = rel(p)
-        if r in cache and abs(cache[r][0] - mt) < 1.0:
-            reused[r] = cache[r][1]
+        if r in cache and cache[r][:2] == (info.st_mtime, info.st_size):
+            reused[r] = cache[r][2]
         else:
-            to_compute.append((p, mt))
+            to_compute.append((p, info.st_mtime, info.st_size))
 
     if use_cache and reused:
         log(
@@ -424,8 +456,8 @@ def _compute_embeddings(
     errore = None
 
     if to_compute:
-        dataset = ImageDataset([p for p, _ in to_compute], preprocess)
-        mtime_by_path = {p: mt for p, mt in to_compute}
+        dataset = ImageDataset([p for p, _, _ in to_compute], preprocess)
+        firme = {p: (mt, dim) for p, mt, dim in to_compute}
         loader = DataLoader(
             dataset,
             batch_size=batch_size,
@@ -452,7 +484,7 @@ def _compute_embeddings(
                     features = features / features.norm(dim=-1, keepdim=True)
                     feats = features.cpu().numpy()
                     for k, p in enumerate(pths):
-                        new_embs[rel(p)] = (mtime_by_path[p], feats[k])
+                        new_embs[rel(p)] = (*firme[p], feats[k])
 
                 done = i + 1
                 elapsed = time.time() - t0
@@ -473,9 +505,7 @@ def _compute_embeddings(
 
     if use_cache:
 
-        merged = dict(cache)
-        merged.update({r: (cache[r][0], e) for r, e in reused.items()})
-        merged.update(new_embs)
+        merged = {**cache, **new_embs}
         merged = {
             r: v
             for r, v in merged.items()
@@ -488,9 +518,7 @@ def _compute_embeddings(
     if stopped:
         return None, []
 
-    all_embs = {}
-    all_embs.update(reused)
-    all_embs.update({r: e for r, (_, e) in new_embs.items()})
+    all_embs = {**reused, **{r: v[2] for r, v in new_embs.items()}}
     final_paths, rows = [], []
     for p in paths:
         r = rel(p)
@@ -572,7 +600,7 @@ def find_and_save(
     out_dir = os.path.dirname(output_file)
     if out_dir:
         os.makedirs(out_dir, exist_ok=True)
-    with open(output_file, "w", encoding="utf-8") as f:
+    with open(output_file, "w", encoding="utf-8", errors="surrogatepass") as f:
         for a, b, s in results:
             f.write(f"{a} | {b} | {s:.4f}\n")
 

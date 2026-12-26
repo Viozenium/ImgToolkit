@@ -34,6 +34,7 @@ from theme import (
     HIGHLIGHT,
     HIGHLIGHT_ACT,
     WHITE,
+    imposta_icona,
 )
 from theme import (
     MUTED_SOFT as MUTED,
@@ -45,8 +46,9 @@ from theme import (
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        imposta_icona(self)
         self.title("Duplicate Finder")
-        self.resizable(False, False)
+        self.resizable(False, True)
         self.configure(bg=BG)
 
         self._running = False
@@ -91,8 +93,15 @@ class App(tk.Tk):
         tk.Frame(self, bg=HIGHLIGHT, height=1).pack(fill="x", padx=24)
 
         # --------------------------------------------------------------------
+        # Barra inferiore: ancorata prima del resto, così se lo schermo è basso si accorcia la tabella e non sparisce il pulsante di avvio.
+
+        bottom = tk.Frame(self, bg=BG, padx=24, pady=14)
+        bottom.pack(fill="x", side="bottom")
+        tk.Frame(self, bg=HIGHLIGHT, height=1).pack(fill="x", padx=24, side="bottom")
+
+        # --------------------------------------------------------------------
         # Scheda principale
-        
+
         card = tk.Frame(self, bg=CARD, padx=24, pady=20)
         card.pack(fill="x", padx=24, pady=16)
 
@@ -295,7 +304,7 @@ class App(tk.Tk):
         log_frame.pack(fill="x")
         self._log_box = tk.Text(
             log_frame,
-            height=10,
+            height=10 if self.winfo_screenheight() >= 930 else 5,
             font=FONT_MONO,
             bg=CARD,
             fg=FG,
@@ -380,11 +389,7 @@ class App(tk.Tk):
         self._page_size = 200
 
         # --------------------------------------------------------------------
-        # Barra inferiore (sempre visibile)
-        
-        tk.Frame(self, bg=HIGHLIGHT, height=1).pack(fill="x", padx=24)
-        bottom = tk.Frame(self, bg=BG, padx=24, pady=14)
-        bottom.pack(fill="x", side="bottom")
+        # Contenuto della barra inferiore
 
         self._status_var = tk.StringVar(value="Caricamento librerie…")
         tk.Label(
@@ -424,13 +429,15 @@ class App(tk.Tk):
         ).pack(side="right", padx=(0, 8))
 
         # --------------------------------------------------------------------
-        # Dimensione finestra: adatta al contenuto, poi blocca la larghezza
+        # Dimensione finestra: adatta al contenuto e allo schermo, larghezza bloccata
+        # I 90 pixel tolti sono la barra del titolo e quella delle applicazioni.
 
         self.update_idletasks()
         w = max(self.winfo_reqwidth(), 760)
         h = max(self.winfo_reqheight(), 780)
+        h = min(h, self.winfo_screenheight() - 90)
         self.geometry(f"{w}x{h}")
-        self.minsize(w, 600)
+        self.minsize(w, min(h, 600))
 
     # --------------------------------------------------------------------
     # HELPER THREAD-SAFE
@@ -562,6 +569,7 @@ class App(tk.Tk):
         if not folder or not os.path.isdir(folder):
             messagebox.showerror("Errore", "Seleziona una cartella valida.")
             return
+        folder = os.path.abspath(folder)
 
         output_file = self.output_var.get().strip() or DEFAULT_OUTPUT_FILE
         batch_size = self._leggi_intero(self._batch_var, DEFAULT_BATCH_SIZE, 1, 512)

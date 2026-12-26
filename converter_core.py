@@ -35,7 +35,7 @@ def _unique_dest(destinazione, file_name):
 # Gli altri tag di un TIFF descrivono come sono disposti i suoi pixel e nel JPG sarebbero sbagliati.
 _TIFF_TAGS = (270, 271, 272, 305, 306, 315, 33432, 40091, 40092, 40093, 40094, 40095)
 _EXIF_IFDS = (0x8769, 0x8825)       # dati di scatto, GPS
-_MAX_EXIF = 65000                   # un segmento JPEG non supera i 64 KB
+_MAX_SEGMENTO = 65000               # un segmento JPEG non supera i 64 KB
 
 
 def _tiff_exif(src):
@@ -53,7 +53,7 @@ def _tiff_exif(src):
         dati = exif.tobytes() if len(exif) else None
     except Exception:
         return None
-    return dati if dati and len(dati) <= _MAX_EXIF else None
+    return dati
 
 
 def _apply_transparent_color(image):
@@ -61,6 +61,15 @@ def _apply_transparent_color(image):
     trasparente = image.info.get("transparency")
     if image.mode in ("1", "L", "RGB") and isinstance(trasparente, (int, tuple)):
         return image.convert("LA" if image.mode == "L" else "RGBA")
+    return image
+
+
+def _reduce_to_8_bit(image):
+    """Riscala le immagini in grigio a 16 bit, che Pillow convertirebbe in bianco."""
+    if image.mode.startswith("I;16") or (
+        image.mode == "I" and image.getextrema()[1] > 255
+    ):
+        return image.convert("I").point(lambda v: v * (1 / 257)).convert("L")
     return image
 
 
@@ -72,10 +81,7 @@ def _normalize_colors(image, icc):
     pixel, passando a sRGB, invece di ricopiarlo nel file.
     """
 
-    if image.mode.startswith("I;16") or (
-        image.mode == "I" and image.getextrema()[1] > 255
-    ):
-        image = image.convert("I").point(lambda v: v * (1 / 257)).convert("L")
+    image = _reduce_to_8_bit(image)
 
     if not icc:
         return image, None
@@ -101,17 +107,26 @@ def _normalize_colors(image, icc):
     return image, None
 
 
-def _flatten_transparency(image):
+def _flatten_transparency(image, sfondo=(255, 255, 255)):
     """Compone le aree trasparenti su sfondo bianco (invece che nero)."""
     if image.mode == "P":
         image = image.convert("RGBA")
     if image.mode in ("RGBA", "LA"):
-        background = Image.new("RGB", image.size, (255, 255, 255))
+        background = Image.new("RGB", image.size, sfondo)
         background.paste(image, mask=image.getchannel("A"))
         return background
     if image.mode != "RGB":
         return image.convert("RGB")
     return image
+
+
+def _drop_long_comment(image):
+    """Toglie il commento che Pillow ricopierebbe da sé, se non sta in un segmento JPEG."""
+    commento = image.info.get("comment") or b""
+    if isinstance(commento, str):
+        commento = commento.encode("utf-8", "replace")
+    if len(commento) > _MAX_SEGMENTO:
+        del image.info["comment"]
 
 
 def _convert_to_jpg(
@@ -133,6 +148,7 @@ def _convert_to_jpg(
             image = _apply_transparent_color(image)
             image, icc = _normalize_colors(image, icc)
             image = _flatten_transparency(image)
+            _drop_long_comment(image)
 
             file_name = os.path.splitext(os.path.basename(file_path))[0]
             jpg_file_path = _unique_dest(destinazione, file_name)
@@ -140,7 +156,7 @@ def _convert_to_jpg(
             save_kwargs = {"format": "JPEG", "quality": quality}
             if quality >= 95:
                 save_kwargs["subsampling"] = 0
-            if exif:
+            if exif and len(exif) <= _MAX_SEGMENTO:
                 save_kwargs["exif"] = exif
             if icc:
                 save_kwargs["icc_profile"] = icc

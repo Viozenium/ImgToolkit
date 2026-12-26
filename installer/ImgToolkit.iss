@@ -18,6 +18,9 @@
 #ifndef VecchioId
   #define VecchioId "7E3B1C42-5D8A-4F16-9B2E-1A9C4D6F8B31"
 #endif
+; Identifica il programma nella barra delle applicazioni: è lo stesso APP_ID di theme.py, vanno cambiati insieme.
+#define AppUserId "Mizu.ImgToolkit"
+
 #define MyAppVersion ReadIni(Radice + "pyproject.toml", "project", "version", "")
 #if MyAppVersion == ""
   #error Versione non trovata in pyproject.toml
@@ -85,10 +88,10 @@ Source: "{#Radice}icon.ico"; DestDir: "{app}"; Flags: ignoreversion
 Source: "installa_dipendenze.py"; DestDir: "{app}"; Flags: ignoreversion; AfterInstall: InstallaDipendenze
 
 [Icons]
-Name: "{group}\{#MyAppName}"; Filename: "{code:Programma|launcher.py}"; Parameters: "{code:Parametri|launcher.py}"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
+Name: "{group}\{#MyAppName}"; Filename: "{code:Programma|launcher.py}"; Parameters: "{code:Parametri|launcher.py}"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "{#AppUserId}"
 Name: "{group}\Manuale d'uso"; Filename: "{code:Programma|manual.py}"; Parameters: "{code:Parametri|manual.py}"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"
 Name: "{group}\Disinstalla {#MyAppName}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{code:Programma|launcher.py}"; Parameters: "{code:Parametri|launcher.py}"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; Tasks: desktopicon
+Name: "{autodesktop}\{#MyAppName}"; Filename: "{code:Programma|launcher.py}"; Parameters: "{code:Parametri|launcher.py}"; WorkingDir: "{app}"; IconFilename: "{app}\icon.ico"; AppUserModelID: "{#AppUserId}"; Tasks: desktopicon
 
 [Run]
 Filename: "{code:Programma|launcher.py}"; Parameters: "{code:Parametri|launcher.py}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent; Check: PuoPartire

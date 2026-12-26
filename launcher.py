@@ -18,6 +18,7 @@ from theme import (
     HIGHLIGHT,
     HIGHLIGHT_ACT,
     MUTED,
+    imposta_icona,
 )
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -64,12 +65,14 @@ TOOLS = [
 class Launcher(tk.Tk):
     def __init__(self):
         super().__init__()
+        imposta_icona(self)
         self.title("ImgToolkit - Launcher")
         self.configure(bg=BG)
         self.resizable(False, False)
         self._proc = None
         self._locked_key = None
         self._single_procs = {}
+        self._avviso = ""
         self._cards = {}
         self.protocol("WM_DELETE_WINDOW", self._on_close)
         self._build()
@@ -102,10 +105,7 @@ class Launcher(tk.Tk):
         footer = tk.Frame(self, bg=BG, padx=32, pady=10)
         footer.pack(fill="x")
 
-        self._status = tk.StringVar(value="Nessuno strumento in esecuzione.")
-        tk.Label(
-            footer, textvariable=self._status, font=FONT_MONO, bg=BG, fg=MUTED
-        ).pack(side="left")
+        # I pulsanti vanno prima del testo: un messaggio lungo non deve spingerli fuori.
 
         tk.Button(
             footer,
@@ -132,6 +132,11 @@ class Launcher(tk.Tk):
             activeforeground=FG,
             command=self._open_info,
         ).pack(side="right")
+
+        self._status = tk.StringVar(value="Nessuno strumento in esecuzione.")
+        tk.Label(
+            footer, textvariable=self._status, font=FONT_MONO, bg=BG, fg=MUTED
+        ).pack(side="left")
 
     def _make_card(self, parent, tool):
         card = tk.Frame(parent, bg=CARD, pady=12, padx=20, cursor="hand2")
@@ -210,6 +215,25 @@ class Launcher(tk.Tk):
             self._set_card_bg(child, bg)
 
     # --------------------------------------------------------------------
+    # BARRA DI STATO
+
+    def _aggiorna_stato(self, gia_aperto=None):
+        """Riscrive la barra da ciò che è aperto adesso, o dall'ultimo errore."""
+        parti = []
+        if self._locked_key:
+            parti.append(f"▶ {self._cards[self._locked_key]['tool']['title']} in esecuzione…")
+        for key in self._single_procs:
+            titolo = self._cards[key]["tool"]["title"]
+            parti.append(f"{titolo}: {'già aperto' if key == gia_aperto else 'aperto'}.")
+        self._status.set(
+            self._avviso or "  ·  ".join(parti) or "Nessuno strumento in esecuzione."
+        )
+
+    def _segnala_errore(self, titolo, codice):
+        if codice:
+            self._avviso = f"⚠ {titolo} terminato con errore (codice {codice})"
+
+    # --------------------------------------------------------------------
     # AVVIO
 
     def _launch(self, tool):
@@ -238,17 +262,19 @@ class Launcher(tk.Tk):
 
         self._locked_key = tool["key"]
         self._lock_ui()
-        self._status.set(f"▶ {tool['title']} in esecuzione…")
+        self._avviso = ""
+        self._aggiorna_stato()
         self._poll()
 
     # --------------------------------------------------------------------
     # STRUMENTI A ISTANZA SINGOLA
-    # Non bloccano le altre schede, ma di ciascuno resta aperta una copiasola, premere di nuovo «Avvia» non moltiplica le finestre.
+    # Non bloccano le altre schede, ma di ciascuno resta aperta una copia sola, premere di nuovo «Avvia» non moltiplica le finestre.
 
     def _launch_single(self, tool, script):
+        self._avviso = ""
         proc = self._single_procs.get(tool["key"])
         if proc and proc.poll() is None:
-            self._status.set(f"{tool['title']}: già aperto.")
+            self._aggiorna_stato(gia_aperto=tool["key"])
             return
 
         try:
@@ -259,7 +285,7 @@ class Launcher(tk.Tk):
             messagebox.showerror("Errore", f"Impossibile avviare {tool['title']}:\n{e}")
             return
 
-        self._status.set(f"{tool['title']}: aperto.")
+        self._aggiorna_stato()
         self._cards[tool["key"]]["btn"].configure(text="Aperto", bg=BUSY)
         self._poll_single(tool["key"])
 
@@ -273,8 +299,8 @@ class Launcher(tk.Tk):
         data = self._cards.get(key)
         if data:
             data["btn"].configure(text="▶ Avvia", bg=HIGHLIGHT, state="normal")
-        if not self._locked_key and not self._single_procs:
-            self._status.set("Nessuno strumento in esecuzione.")
+            self._segnala_errore(data["tool"]["title"], proc.returncode if proc else 0)
+        self._aggiorna_stato()
 
     def _poll(self):
         if self._proc and self._proc.poll() is None:
@@ -287,12 +313,8 @@ class Launcher(tk.Tk):
             self._proc = None
             self._locked_key = None
             self._unlock_ui()
-            if exit_code:
-                self._status.set(
-                    f"⚠ {tool_title} terminato con errore (codice {exit_code})"
-                )
-            else:
-                self._status.set("Nessuno strumento in esecuzione.")
+            self._segnala_errore(tool_title, exit_code)
+            self._aggiorna_stato()
 
     def _lock_ui(self):
         for key, data in self._cards.items():

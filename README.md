@@ -146,6 +146,28 @@ python manual.py
 
 ## Changelog
 
+### v1.3.1
+- `finder_core.py` - immagini diverse con sfondo trasparente, o in scala di grigi a 16 bit, non risultano più duplicate fra loro, le cache esistenti vengono ricalcolate una volta
+- `finder_core.py` - la cache controlla data e dimensione esatte dei file, scambiando i nomi di due immagini non si riusa più il calcolo sbagliato
+- `finder_core.py` - viene caricato solo il modello CLIP previsto, prima poteva usarne uno simile lasciato in cache da un altro programma
+- `finder_core.py` - "Includi sottocartelle" salta la cartella "Immagini Duplicate", le immagini già scartate non vengono trovate di nuovo
+- `finder.py` - la finestra si adatta agli schermi bassi, prima il pulsante AVVIA ANALISI finiva fuori
+- `reviewer.py` - le scorciatoie ignorano i tasti premuti con Ctrl o Alt, prima Ctrl+S spostava entrambe le immagini, Ctrl+Z annulla come Z
+- `reviewer.py` - le decisioni salvate non si perdono più con il disco scollegato, o se la cartella è stata indicata in modo diverso
+- `reviewer.py` - i due riquadri sono sempre larghi uguali, prima una foto o un nome lungo poteva tagliare l'altro
+- `reviewer.py` - SKIP su una coppia già decisa passa oltre senza cambiarla, un elenco illeggibile viene segnalato invece di chiudere il programma
+- `reviewer_core.py` - i file di sola lettura si spostano anche su un altro disco, e un'immagine si può spostare mentre l'anteprima si sta ancora caricando
+- `reviewer_core.py` - la cartella "Immagini Duplicate" viene creata nel Desktop vero, anche se OneDrive lo ha spostato
+- `reviewer_core.py` - anteprime corrette per trasparenze e 16 bit, un file di stato rovinato non blocca più l'apertura, una coppia riportata a mano al suo posto torna da decidere
+- `converter_core.py` - EXIF o commenti oltre i 64 KB, che un JPG non può contenere, vengono tralasciati invece di far fallire la conversione
+- `converter.py` - la destinazione proposta segue i nuovi file selezionati, se non ne è stata scelta una a mano
+- `launcher.py` - la barra di stato resta corretta aprendo o chiudendo il Manuale insieme a un altro strumento
+- `theme.py` - tutte le finestre e la barra delle applicazioni mostrano l'icona di ImgToolkit invece della penna predefinita di Tkinter (solo su Windows)
+- `icon.ico` - nuova icona a colori con sfondo trasparente, che si vede bene anche sulla barra scura di Windows
+
+**Bug noto**
+- `finder.py` - in casi rari Finder può restare fermo su "Caricamento librerie…" e l'analisi non parte, visto una volta su circa 160 avvii di prova, con tre copie avviate insieme. La causa non è ancora nota, se succede chiudere Finder e riaprirlo, dalla Gestione attività se non si chiude
+
 ### v1.3.0
 - `reviewer.py` - gli spostamenti sono tutto o niente, con un file bloccato da un altro programma la coppia resta da decidere e nessuna immagine viene spostata a metà
 - `reviewer.py` - ANNULLA riconosce la coppia dai percorsi e non dalla posizione, quindi funziona anche dopo aver rilanciato Finder con un'altra soglia
@@ -201,4 +223,10 @@ python manual.py
 
 ## Schema / Diagram
 
-![Schema del progetto](docs/schema.png)
+### Italiano
+
+![Schema del progetto](docs/schema_it.png)
+
+### English
+
+![Project diagram](docs/schema.png)

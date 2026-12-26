@@ -4,6 +4,9 @@ Unico posto in cui toccare l'aspetto: prima gli stessi valori erano ripetuti
 in cinque file, con il rischio che divergessero al primo ritocco.
 """
 
+import os
+import sys
+
 # --------------------------------------------------------------------
 # COLORI DI BASE
 
@@ -63,3 +66,32 @@ FONT_LG = (FAMILY, 13, "bold")
 FONT_SECTION = FONT_LG
 FONT_HEADER = (FAMILY, 16, "bold")
 FONT_TITLE = (FAMILY, 18, "bold")
+
+# --------------------------------------------------------------------
+# ICONA
+
+ICONA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "icon.ico")
+
+# Lo stesso valore è nei collegamenti creati dall'installer (ImgToolkit.iss), vanno cambiati insieme.
+APP_ID = "Mizu.ImgToolkit"
+
+
+def imposta_icona(finestra):
+    """Mette l'icona di ImgToolkit al posto della penna predefinita di Tk.
+
+    Va chiamata appena creata la finestra, prima che compaia. Se l'icona manca
+    il programma parte lo stesso, con quella predefinita.
+    """
+    if sys.platform != "win32":
+        return
+    try:
+        import ctypes
+
+        # Senza un identificativo proprio la barra delle applicazioni raggruppa le finestre sotto Python, con la sua icona.
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(APP_ID)
+
+        # La prima vale per i dialoghi, la seconda serve alla finestra: con la sola predefinita la barra del titolo rimpicciolisce l'icona grande.
+        finestra.iconbitmap(default=ICONA)
+        finestra.iconbitmap(ICONA)
+    except Exception:
+        pass

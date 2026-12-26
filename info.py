@@ -11,9 +11,10 @@ from theme import (
     HIGHLIGHT,
     HIGHLIGHT_ACT,
     MUTED,
+    imposta_icona,
 )
 
-VERSION = "1.3.0"
+VERSION = "1.3.1"
 AUTHOR = "Mizu"
 GITHUB_USER = "Viozenium"
 GITHUB_URL = f"https://github.com/{GITHUB_USER}"
@@ -25,6 +26,7 @@ def main(parent=None):
         info_win = tk.Tk()
     else:
         info_win = tk.Toplevel(parent)
+    imposta_icona(info_win)
 
     info_win.title("Info")
     info_win.geometry("360x260")
